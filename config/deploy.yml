@@ -1,9 +1,10 @@
 # Zurex Vida — deploy with Kamal 2 to a single host (app + PostgreSQL accessory).
 service: zurex
 
-# Built locally and pushed to Kamal's local registry, which is tunnelled to the server over SSH,
-# so no external registry account is needed.
-image: zurex
+# Built locally and pushed to Docker Hub under the phpgentilin account (keep the repository private:
+# the image contains the application code). Must be "<user>/<repo>" — a bare "zurex" would target
+# docker.io/library/zurex, the official-images namespace, and the push would be denied.
+image: phpgentilin/zurex
 
 servers:
   web:

@@ -37,3 +37,14 @@ bin/rails test
 # Testes de sistema E2E com Hotwire / Capybara / Headless Chrome
 bin/rails test:system
 ```
+
+
+```sh
+export BWS_ACCESS_TOKEN=$(security find-generic-password -s church-lamb-token -w)
+export BWS_PROJECT=084ff277-2ea9-42f6-ad4c-b514011a8b28
+kamal secrets fetch --adapter bitwarden-sm --from $BWS_PROJECT all
+
+bin/kamal secrets print   # confere o que o deploy vai ler (imprime os valores!)
+bin/credentials           # edita as credentials com a chave vinda do cofre
+bin/kamal deploy          # publica
+```
