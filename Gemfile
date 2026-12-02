@@ -68,3 +68,5 @@ group :test do
   gem "selenium-webdriver"
   gem "simplecov", require: false
 end
+
+gem "resend", "~> 1.22"

@@ -1,0 +1,72 @@
+# Zurex Vida — deploy with Kamal 2 to a single host (app + PostgreSQL accessory).
+service: zurex
+
+# Built locally and pushed to Kamal's local registry, which is tunnelled to the server over SSH,
+# so no external registry account is needed.
+image: zurex
+
+servers:
+  web:
+    - 45.33.70.138
+
+# No domain yet: kamal-proxy serves plain HTTP on the server IP.
+# When a domain points at 45.33.70.138, switch to:
+#   proxy:
+#     ssl: true
+#     host: vida.seudominio.com.br
+# and set APP_HOST to the domain and APP_PROTOCOL to "https" below.
+proxy:
+  ssl: false
+  healthcheck:
+    path: /up
+
+registry:
+  server: localhost:5555
+
+builder:
+  arch: amd64
+
+env:
+  clear:
+    DB_HOST: zurex-db
+    APP_HOST: 45.33.70.138
+    APP_PROTOCOL: http
+    # Run Solid Queue inside Puma (password e-mails + recurring access deactivation job).
+    SOLID_QUEUE_IN_PUMA: true
+    WEB_CONCURRENCY: 1
+    RAILS_LOG_LEVEL: info
+  secret:
+    - RAILS_MASTER_KEY
+    - ZUREX_DATABASE_PASSWORD
+    - RESEND_API_KEY
+
+aliases:
+  console: app exec --interactive --reuse "bin/rails console"
+  shell: app exec --interactive --reuse "bash"
+  logs: app logs -f
+  dbc: app exec --interactive --reuse "bin/rails dbconsole"
+
+ssh:
+  user: root
+
+# Active Storage files and anything else under storage/ survive redeploys.
+volumes:
+  - "zurex_storage:/rails/storage"
+
+# Keep previous fingerprinted assets available during rolling restarts.
+asset_path: /rails/public/assets
+
+accessories:
+  db:
+    image: postgres:16
+    host: 45.33.70.138
+    # Bound to localhost only: reachable by the app over the kamal Docker network, not from the internet.
+    port: "127.0.0.1:5432:5432"
+    env:
+      clear:
+        POSTGRES_USER: zurex
+        POSTGRES_DB: zurex_production
+      secret:
+        - POSTGRES_PASSWORD
+    directories:
+      - data:/var/lib/postgresql/data

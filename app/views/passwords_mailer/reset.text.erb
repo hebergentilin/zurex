@@ -1,4 +1,11 @@
-You can reset your password on
+Olá, <%= @user.name %>!
+
+Recebemos um pedido para redefinir a senha da sua conta na Zurex Vida.
+Para criar uma nova senha, acesse:
 <%= edit_password_url(@user.password_reset_token) %>
 
-This link will expire in <%= distance_of_time_in_words(0, @user.password_reset_token_expires_in) %>.
+Este link expira em <%= distance_of_time_in_words(0, @user.password_reset_token_expires_in) %>.
+
+Se você não fez este pedido, ignore este e-mail: sua senha continua a mesma.
+
+Zurex Seguros e Previdência

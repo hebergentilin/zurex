@@ -88,6 +88,7 @@ production:
   primary: &primary_production
     <<: *default
     database: zurex_production
+    host: <%= ENV["DB_HOST"] %>
     username: zurex
     password: <%= ENV["ZUREX_DATABASE_PASSWORD"] %>
   cache:

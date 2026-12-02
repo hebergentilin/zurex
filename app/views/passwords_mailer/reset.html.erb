@@ -1,6 +1,15 @@
-<p>
-  You can reset your password on
-  <%= link_to "this password reset page", edit_password_url(@user.password_reset_token) %>.
+<p>Olá, <%= @user.name %>!</p>
 
-  This link will expire in <%= distance_of_time_in_words(0, @user.password_reset_token_expires_in) %>.
+<p>Recebemos um pedido para redefinir a senha da sua conta na Zurex Vida.</p>
+
+<p>
+  <%= link_to "Criar nova senha", edit_password_url(@user.password_reset_token),
+        style: "display:inline-block;padding:12px 20px;border-radius:10px;background:#F26B35;color:#ffffff;font-weight:bold;text-decoration:none" %>
 </p>
+
+<p style="color:#585858;font-size:13px">
+  Este link expira em <%= distance_of_time_in_words(0, @user.password_reset_token_expires_in) %>.
+  Se você não fez este pedido, ignore este e-mail: sua senha continua a mesma.
+</p>
+
+<p style="color:#323A6E;font-weight:bold">Zurex Seguros e Previdência</p>
