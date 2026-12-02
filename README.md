@@ -25,7 +25,8 @@ bin/dev
 ```
 
 Acesse `http://localhost:3000`:
-- **Admin / Corretor (`db:seed`)**: `corretor@zurex.com.br` / `zurex123`
+- **Master (`db:seed`, todos os ambientes)**: `gilbert@zurex.com.br`, senha em `bin/rails credentials:edit` → `master_user.password`
+- **Admin / Corretor (`db:seed`, só fora de produção)**: `corretor@zurex.com.br` / `zurex123`
 - **Portal do Cliente (`db:seed`)**: `mariana.ferreira@exemplo.com` / `cliente123`
 
 ## Testes e Cobertura (SimpleCov)

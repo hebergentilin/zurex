@@ -1,8 +1,32 @@
-puts "Sincronizando RBAC e carteira demonstrativa Zurex Vida..."
+puts "Sincronizando RBAC Zurex Vida..."
 
 Rbac::Synchronizer.call!
 admin_role = Role.find_by!(key: "admin")
 client_role = Role.find_by!(key: "client")
+
+# Usuário master (admin) — roda em todos os ambientes, inclusive produção.
+# A senha vem das credenciais criptografadas (master_user.password), nunca do código. Ela só é aplicada
+# quando o usuário é criado: rodar o seed de novo não desfaz uma troca de senha feita pelo próprio usuário.
+MASTER_EMAIL = "gilbert@zurex.com.br"
+master = User.find_or_initialize_by(email_address: MASTER_EMAIL)
+if master.new_record?
+  master_password = Rails.application.credentials.dig(:master_user, :password).presence
+  master_password ||= "zurex123" unless Rails.env.production?
+  raise "Defina master_user.password em bin/rails credentials:edit para criar #{MASTER_EMAIL}" if master_password.blank?
+
+  master.assign_attributes(name: "Gilbert Souza", role: admin_role, active: true,
+    password: master_password, password_confirmation: master_password)
+  master.save!
+  puts "  Usuário master criado: #{MASTER_EMAIL}"
+end
+
+# Carteira demonstrativa: só fora de produção (usuários com senhas conhecidas e dados fictícios).
+if Rails.env.production?
+  puts "Seeds concluídos (produção: sem dados demonstrativos)."
+  return
+end
+
+puts "Carregando carteira demonstrativa..."
 
 broker = User.find_or_initialize_by(email_address: "corretor@zurex.com.br")
 broker.assign_attributes(
@@ -175,5 +199,6 @@ unless broker.client_registration_links.self_signup.exists?
 end
 
 puts "Seeds concluídos!"
+puts "  Master: #{MASTER_EMAIL} (senha em credentials: master_user.password)"
 puts "  Admin/Corretor: corretor@zurex.com.br / zurex123"
 puts "  Portal Cliente: #{first_client&.portal_user&.email_address} / cliente123"
