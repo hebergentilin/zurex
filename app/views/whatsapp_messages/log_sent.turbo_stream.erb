@@ -1,0 +1,2 @@
+<%= turbo_stream.update "modal_frame", "" %>
+<%= turbo_stream.prepend "policy_notes_list", partial: "policy_notes/policy_note", locals: { note: @note, policy: @policy } %>

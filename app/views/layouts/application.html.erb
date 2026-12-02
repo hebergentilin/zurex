@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-controller="theme" data-theme-preference-value="<%= current_user&.theme_preference || 'system' %>">
+  <head>
+    <title><%= content_for(:title) || "Zurex Vida — Gestão de Carteira de Vida Individual" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="Zurex Vida">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <script>
+      (function() {
+        var saved = localStorage.getItem("zurex_theme");
+        var pref = "<%= j(current_user&.theme_preference || 'system') %>";
+        var isDark = saved ? saved === "dark" : (pref === "dark" || (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches));
+        if (isDark) document.documentElement.classList.add("dark");
+      })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="min-h-screen flex flex-col selection:bg-[#F26B35]/20 selection:text-[#323A6E] dark:selection:text-white">
+    <% if authenticated? %>
+      <header class="sticky top-0 z-30 border-b border-[#DCE2F0] dark:border-[#263259] bg-white/95 dark:bg-[#161E38]/95 backdrop-blur">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <%= link_to root_path, class: "flex items-center gap-2.5 shrink-0", aria: { label: "Zurex Vida Início" } do %>
+              <%= render "shared/brand_logo", variant: :primary, css_class: "h-8 sm:h-9 w-auto" %>
+              <span class="hidden sm:inline-flex items-center rounded-md bg-[#F26B35]/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-[#F26B35]">
+                Vida
+              </span>
+            <% end %>
+
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300 ring-1 ring-inset ring-emerald-600/20 dark:ring-emerald-400/25" title="Seus dados ficam gravados na sua conta privada PostgreSQL e sincronizam entre dispositivos">
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+              <span class="hidden md:inline">Espaço privado sincronizado</span>
+              <span class="md:hidden">Sincronizado</span>
+            </span>
+          </div>
+
+          <nav class="hidden lg:flex items-center gap-1" aria-label="Navegação principal">
+            <%= link_to "Painel", root_path, class: "px-3.5 py-2 rounded-lg text-sm font-medium transition #{nav_tab_active?(:dashboard) ? 'bg-[#323A6E] text-white font-bold shadow-xs' : 'text-[#585858] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'}" %>
+            <%= link_to "Apólices", policies_path, class: "px-3.5 py-2 rounded-lg text-sm font-medium transition #{nav_tab_active?(:policies) ? 'bg-[#323A6E] text-white font-bold shadow-xs' : 'text-[#585858] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'}" %>
+            <%= link_to radar_path, class: "px-3.5 py-2 rounded-lg text-sm font-medium transition inline-flex items-center gap-2 #{nav_tab_active?(:radar) ? 'bg-[#323A6E] text-white font-bold shadow-xs' : 'text-[#585858] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'}" do %>
+              <span>Radar</span>
+              <% if radar_alert_count.positive? %>
+                <span class="inline-flex items-center justify-center rounded-full bg-[#F26B35] px-1.5 py-0.5 text-[11px] font-bold leading-none text-white tabular-nums">
+                  <%= radar_alert_count %>
+                </span>
+              <% end %>
+            <% end %>
+            <%= link_to "Lacuna de Proteção", protection_gap_path, class: "px-3.5 py-2 rounded-lg text-sm font-medium transition #{nav_tab_active?(:protection) ? 'bg-[#323A6E] text-white font-bold shadow-xs' : 'text-[#585858] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'}" %>
+            <%= link_to "Mais", settings_path, class: "px-3.5 py-2 rounded-lg text-sm font-medium transition #{nav_tab_active?(:settings) ? 'bg-[#323A6E] text-white font-bold shadow-xs' : 'text-[#585858] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'}" %>
+          </nav>
+
+          <div class="flex items-center gap-2">
+            <button type="button" data-action="theme#toggle" class="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE2F0] dark:border-[#263259] px-2.5 py-1.5 text-xs font-medium text-[#585858] dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer" title="Alternar modo claro/escuro">
+              <svg class="h-4 w-4 text-[#F26B35]" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
+              </svg>
+              <span data-theme-target="label" class="hidden sm:inline">Tema</span>
+            </button>
+
+            <%= link_to new_policy_path, class: "hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-[#F26B35] hover:bg-[#DC5A25] px-3.5 py-2 text-xs sm:text-sm font-bold text-white shadow-xs transition" do %>
+              <span>+ Nova Apólice</span>
+            <% end %>
+
+            <%= button_to session_path, method: :delete, class: "rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#585858] dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer", title: "Sair da conta" do %>
+              Sair
+            <% end %>
+          </div>
+        </div>
+      </header>
+    <% end %>
+
+    <div id="flash_messages" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-3 empty:mt-0">
+      <%= render "shared/flash" %>
+    </div>
+
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 <%= 'pb-24 lg:pb-10' if authenticated? %>">
+      <%= yield %>
+    </main>
+
+    <% if authenticated? %>
+      <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[#DCE2F0] dark:border-[#263259] bg-white/95 dark:bg-[#161E38]/95 backdrop-blur" aria-label="Menu mobile">
+        <div class="grid grid-cols-5 h-16">
+          <%= link_to root_path, class: "flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium #{nav_tab_active?(:dashboard) ? 'text-[#323A6E] dark:text-white font-bold' : 'text-[#585858] dark:text-slate-400'}" do %>
+            <span>Painel</span>
+          <% end %>
+          <%= link_to policies_path, class: "flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium #{nav_tab_active?(:policies) ? 'text-[#323A6E] dark:text-white font-bold' : 'text-[#585858] dark:text-slate-400'}" do %>
+            <span>Apólices</span>
+          <% end %>
+          <%= link_to radar_path, class: "relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium #{nav_tab_active?(:radar) ? 'text-[#323A6E] dark:text-white font-bold' : 'text-[#585858] dark:text-slate-400'}" do %>
+            <span>Radar</span>
+            <% if radar_alert_count.positive? %>
+              <span class="rounded-full bg-[#F26B35] px-1.5 text-[10px] font-bold text-white tabular-nums"><%= radar_alert_count %></span>
+            <% end %>
+          <% end %>
+          <%= link_to protection_gap_path, class: "flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium #{nav_tab_active?(:protection) ? 'text-[#323A6E] dark:text-white font-bold' : 'text-[#585858] dark:text-slate-400'}" do %>
+            <span>Proteção</span>
+          <% end %>
+          <%= link_to settings_path, class: "flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium #{nav_tab_active?(:settings) ? 'text-[#323A6E] dark:text-white font-bold' : 'text-[#585858] dark:text-slate-400'}" do %>
+            <span>Mais</span>
+          <% end %>
+        </div>
+      </nav>
+    <% end %>
+
+    <%= turbo_frame_tag "modal_frame" %>
+  </body>
+</html>

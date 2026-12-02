@@ -1,0 +1,21 @@
+healthy_paid_1:
+  policy: healthy_active
+  number: 1
+  due_date: <%= Date.current - 2.months %>
+  amount_cents: 50000
+  status: paid
+  paid_on: <%= Date.current - 2.months %>
+
+healthy_upcoming_2:
+  policy: healthy_active
+  number: 2
+  due_date: <%= Date.current + 4.days %>
+  amount_cents: 50000
+  status: pending
+
+overdue_unpaid_1:
+  policy: overdue_policy
+  number: 1
+  due_date: <%= Date.current - 12.days %>
+  amount_cents: 40000
+  status: overdue

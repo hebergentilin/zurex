@@ -1,0 +1,157 @@
+pt-BR:
+  date:
+    formats:
+      default: "%d/%m/%Y"
+      short: "%d/%m"
+      long: "%d de %B de %Y"
+      month_year: "%b/%Y"
+    day_names:
+      - Domingo
+      - Segunda-feira
+      - Terça-feira
+      - Quarta-feira
+      - Quinta-feira
+      - Sexta-feira
+      - Sábado
+    abbr_day_names:
+      - Dom
+      - Seg
+      - Ter
+      - Qua
+      - Qui
+      - Sex
+      - Sáb
+    month_names:
+      - ~
+      - Janeiro
+      - Fevereiro
+      - Março
+      - Abril
+      - Maio
+      - Junho
+      - Julho
+      - Agosto
+      - Setembro
+      - Outubro
+      - Novembro
+      - Dezembro
+    abbr_month_names:
+      - ~
+      - Jan
+      - Fev
+      - Mar
+      - Abr
+      - Mai
+      - Jun
+      - Jul
+      - Ago
+      - Set
+      - Out
+      - Nov
+      - Dez
+    order:
+      - :day
+      - :month
+      - :year
+  time:
+    formats:
+      default: "%d/%m/%Y %H:%M"
+      short: "%d/%m %H:%M"
+      long: "%d de %B de %Y às %H:%M"
+  number:
+    format:
+      separator: ","
+      delimiter: "."
+      precision: 2
+      significant: false
+      strip_insignificant_zeros: false
+    currency:
+      format:
+        format: "%u %n"
+        unit: "R$"
+        separator: ","
+        delimiter: "."
+        precision: 2
+  errors:
+    format: "%{attribute} %{message}"
+    messages:
+      accepted: "deve ser aceito"
+      blank: "não pode ficar em branco"
+      confirmation: "não coincide com a confirmação"
+      empty: "não pode ficar vazio"
+      equal_to: "deve ser igual a %{count}"
+      even: "deve ser par"
+      exclusion: "não está disponível"
+      greater_than: "deve ser maior que %{count}"
+      greater_than_or_equal_to: "deve ser maior ou igual a %{count}"
+      inclusion: "não está incluído na lista"
+      invalid: "não é válido"
+      less_than: "deve ser menor que %{count}"
+      less_than_or_equal_to: "deve ser menor ou igual a %{count}"
+      model_invalid: "A validação falhou: %{errors}"
+      not_a_number: "não é um número"
+      not_an_integer: "deve ser um número inteiro"
+      odd: "deve ser ímpar"
+      other_than: "deve ser diferente de %{count}"
+      present: "deve ficar em branco"
+      required: "é obrigatório(a)"
+      taken: "já está em uso"
+      too_long: "é muito longo (máximo: %{count} caracteres)"
+      too_short: "é muito curto (mínimo: %{count} caracteres)"
+      wrong_length: "não possui o tamanho esperado (%{count} caracteres)"
+  activerecord:
+    models:
+      user: "Corretor"
+      client: "Segurado"
+      policy: "Apólice"
+      beneficiary: "Beneficiário"
+      coverage: "Cobertura"
+      installment: "Parcela"
+      policy_note: "Anotação"
+    attributes:
+      user:
+        name: "Nome"
+        email_address: "E-mail"
+        password: "Senha"
+        password_confirmation: "Confirmação de senha"
+        phone: "Telefone / WhatsApp"
+        first_year_commission_rate: "Comissão no 1º ano (%)"
+        renewal_commission_rate: "Comissão na renovação (%)"
+        protection_gap_multiple: "Múltiplo de proteção (× renda anual)"
+        theme_preference: "Tema visual"
+      client:
+        name: "Nome do segurado"
+        document_number: "CPF"
+        birth_date: "Data de nascimento"
+        phone: "WhatsApp / Telefone"
+        email: "E-mail"
+        annual_income_cents: "Renda anual"
+        annual_income: "Renda anual"
+      policy:
+        policy_number: "Número da apólice"
+        insurer: "Seguradora"
+        product_name: "Produto"
+        status: "Status"
+        proposal_submitted_at: "Data da proposta"
+        effective_from: "Início de vigência"
+        effective_until: "Fim de vigência"
+        coverage_amount_cents: "Capital segurado"
+        coverage_amount: "Capital segurado"
+        installment_amount_cents: "Valor da parcela"
+        installment_amount: "Valor da parcela"
+        payment_frequency: "Periodicidade"
+        is_renewal: "Apólice em renovação"
+        commission_rate_override: "Comissão específica (%)"
+      beneficiary:
+        name: "Nome do beneficiário"
+        relationship: "Parentesco"
+        percentage: "Percentual (%)"
+      coverage:
+        name: "Cobertura"
+        insured_amount: "Capital da cobertura"
+      installment:
+        number: "Parcela"
+        due_date: "Vencimento"
+        amount_cents: "Valor"
+      policy_note:
+        body: "Anotação"

@@ -1,0 +1,62 @@
+<section id="policy_header_summary" class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs">
+  <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+    <div class="space-y-1.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded-full px-3 py-0.5 text-xs font-bold <%= status_badge_classes(policy.status) %>">
+          <%= policy.status_label %>
+        </span>
+        <span class="rounded-full px-3 py-0.5 text-xs font-bold ring-1 ring-inset tabular-nums <%= health_score_classes(policy.health_score) %>">
+          Nota de saúde: <%= policy.health_score %>/100
+        </span>
+        <% if policy.policy_number.present? %>
+          <span class="text-xs font-medium text-[#585858] dark:text-slate-400 tabular-nums">#<%= policy.policy_number %></span>
+        <% end %>
+      </div>
+
+      <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white"><%= policy.client.name %></h1>
+      <p class="text-sm text-[#585858] dark:text-slate-400">
+        <strong><%= policy.insurer %></strong> • <%= policy.product_name %>
+        <% if policy.client.phone.present? %>
+          • WhatsApp: <%= policy.client.phone %>
+        <% end %>
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <%= link_to preview_whatsapp_message_path(client_id: policy.client.id, policy_id: policy.id, template: policy.overdue? ? "friendly_billing" : "coverage_review"),
+            data: { turbo_frame: "modal_frame" },
+            class: "inline-flex items-center gap-1.5 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] px-3.5 py-2 text-xs font-bold text-white transition" do %>
+        <span>Mensagens WhatsApp</span>
+      <% end %>
+
+      <%= link_to "Editar", edit_policy_path(policy), class: "rounded-xl border border-[#DCE2F0] dark:border-[#263259] px-3.5 py-2 text-xs font-bold text-[#323A6E] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5" %>
+
+      <%= button_to "Excluir", policy_path(policy), method: :delete, form: { data: { turbo_confirm: "Tem certeza que deseja excluir esta apólice?" } }, class: "rounded-xl border border-rose-200 dark:border-rose-500/30 px-3 py-2 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 cursor-pointer" %>
+    </div>
+  </div>
+
+  <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5 border-t border-[#DCE2F0] dark:border-[#263259] tabular-nums">
+    <div>
+      <p class="text-xs text-[#585858] dark:text-slate-400">Capital Segurado</p>
+      <p class="text-lg font-bold text-[#323A6E] dark:text-white"><%= format_cents(policy.coverage_amount_cents) %></p>
+    </div>
+    <div>
+      <p class="text-xs text-[#585858] dark:text-slate-400">Prêmio Anualizado</p>
+      <p class="text-lg font-bold text-slate-900 dark:text-white"><%= format_cents(policy.annualized_premium_cents) %></p>
+    </div>
+    <div>
+      <p class="text-xs text-[#585858] dark:text-slate-400">Comissão Estimada (<%= format_pct(policy.effective_commission_rate) %>)</p>
+      <p class="text-lg font-bold text-[#F26B35]"><%= format_cents(policy.estimated_annual_commission_cents) %></p>
+    </div>
+    <div>
+      <p class="text-xs text-[#585858] dark:text-slate-400">Vigência</p>
+      <p class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+        <% if policy.effective_from %>
+          <%= I18n.l(policy.effective_from) %> → <%= policy.effective_until ? I18n.l(policy.effective_until) : "Vitalícia" %>
+        <% else %>
+          Proposta desde <%= I18n.l(policy.proposal_submitted_at || policy.created_at.to_date) %>
+        <% end %>
+      </p>
+    </div>
+  </div>
+</section>

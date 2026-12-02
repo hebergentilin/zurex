@@ -1,0 +1,209 @@
+<%= form_with model: policy, class: "space-y-6" do |f| %>
+  <% if policy.errors.any? %>
+    <div class="rounded-2xl border border-rose-200 bg-rose-50 dark:bg-rose-500/10 p-4 text-xs text-rose-700 dark:text-rose-300">
+      <p class="font-bold mb-1">Verifique os campos abaixo:</p>
+      <ul class="list-disc pl-4 space-y-1">
+        <% policy.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <!-- 1. Segurado -->
+  <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h2 class="text-base font-bold text-[#323A6E] dark:text-white">1. Dados do Segurado</h2>
+        <p class="text-xs text-[#585858] dark:text-slate-400">Renda anual e data de nascimento alimentam a Lacuna de Proteção e o Radar de Aniversários.</p>
+      </div>
+
+      <% if !policy.persisted? && @existing_clients&.any? %>
+        <div>
+          <label for="existing_client_id" class="sr-only">Vincular segurado existente</label>
+          <%= select_tag :existing_client_id,
+                options_for_select([["+ Novo segurado", ""]] + @existing_clients.map { |c| ["Usar existente: #{c.name}", c.id] }, params[:existing_client_id]),
+                class: "rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-1.5 text-xs font-medium" %>
+        </div>
+      <% end %>
+    </div>
+
+    <%= f.fields_for :client do |cf| %>
+      <%= cf.hidden_field :id if policy.client&.persisted? %>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="sm:col-span-2">
+          <%= cf.label :name, "Nome completo do segurado *", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+          <%= cf.text_field :name, required: true, placeholder: "Ex.: Mariana Costa Silva", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+        </div>
+
+        <div>
+          <%= cf.label :document_number, "CPF", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+          <%= cf.text_field :document_number, placeholder: "000.000.000-00", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+        </div>
+
+        <div>
+          <%= cf.label :birth_date, "Data de nascimento", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+          <%= cf.date_field :birth_date, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+        </div>
+
+        <div>
+          <%= cf.label :phone, "WhatsApp / Telefone", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+          <%= cf.telephone_field :phone, placeholder: "(11) 99876-5432", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+        </div>
+
+        <div>
+          <%= cf.label :annual_income, "Renda anual estimada (R$)", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+          <%= cf.number_field :annual_income, step: "0.01", min: 0, value: policy.client&.annual_income_cents.to_i.positive? ? policy.client.annual_income : nil, placeholder: "180000.00", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm tabular-nums" %>
+        </div>
+      </div>
+    <% end %>
+  </section>
+
+  <!-- 2. Produto, Vigência e Valores -->
+  <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-4">
+    <h2 class="text-base font-bold text-[#323A6E] dark:text-white">2. Produto, Vigência e Parcelamento</h2>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div>
+        <%= f.label :insurer, "Seguradora *", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+        <%= f.text_field :insurer, required: true, list: "insurers_list", placeholder: "Ex.: Prudential", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+        <datalist id="insurers_list">
+          <% Policy::SUGGESTED_INSURERS.each do |ins| %>
+            <option value="<%= ins %>"></option>
+          <% end %>
+        </datalist>
+      </div>
+
+      <div>
+        <%= f.label :product_name, "Produto *", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+        <%= f.text_field :product_name, required: true, placeholder: "Ex.: Vida Inteira Vitalício", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+      </div>
+
+      <div>
+        <%= f.label :policy_number, "Número da apólice / proposta", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+        <%= f.text_field :policy_number, placeholder: "Ex.: ZRX-2026-0091", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm tabular-nums" %>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div>
+        <%= f.label :status, "Status", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+        <%= f.select :status, Policy::STATUS_LABELS.map { |k, v| [v, k] }, {}, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3 py-2.5 text-sm" %>
+      </div>
+
+      <div>
+        <%= f.label :effective_from, "Início de vigência", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+        <%= f.date_field :effective_from, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3 py-2.5 text-sm" %>
+      </div>
+
+      <div>
+        <%= f.label :effective_until, "Fim de vigência", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+        <%= f.date_field :effective_until, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3 py-2.5 text-sm" %>
+      </div>
+
+      <div>
+        <%= f.label :proposal_submitted_at, "Envio da proposta", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+        <%= f.date_field :proposal_submitted_at, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3 py-2.5 text-sm" %>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div>
+        <%= f.label :coverage_amount, "Capital segurado (R$) *", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+        <%= f.number_field :coverage_amount, step: "0.01", min: 0, value: policy.coverage_amount_cents.positive? ? policy.coverage_amount : nil, placeholder: "1000000.00", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm tabular-nums" %>
+      </div>
+
+      <div>
+        <%= f.label :installment_amount, "Valor da parcela (R$) *", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+        <%= f.number_field :installment_amount, step: "0.01", min: 0, value: policy.installment_amount_cents.positive? ? policy.installment_amount : nil, placeholder: "450.00", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm tabular-nums" %>
+      </div>
+
+      <div>
+        <%= f.label :payment_frequency, "Periodicidade", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+        <%= f.select :payment_frequency, Policy::FREQUENCY_LABELS.map { |k, v| [v, k] }, {}, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3 py-2.5 text-sm" %>
+      </div>
+
+      <div>
+        <%= f.label :commission_rate_override, "Comissão própria (%)", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+        <%= f.number_field :commission_rate_override, step: "0.1", min: 0, max: 100, placeholder: "Padrão da conta", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm tabular-nums" %>
+      </div>
+    </div>
+
+    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#585858] dark:text-slate-300">
+      <%= f.check_box :is_renewal, class: "rounded border-slate-300" %>
+      <span>Apólice já está em ciclo de renovação (usa percentual de renovação em vez de 1º ano)</span>
+    </label>
+  </section>
+
+  <!-- 3. Beneficiários -->
+  <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-4" data-controller="nested-form beneficiary-sum" data-action="nested-form:changed->beneficiary-sum#recalculate">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-base font-bold text-[#323A6E] dark:text-white">3. Beneficiários</h2>
+        <p class="text-xs text-[#585858] dark:text-slate-400">Indique quem receberá a indenização e a participação percentual.</p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span data-beneficiary-sum-target="badge" class="rounded-full px-3 py-1 text-xs font-bold tabular-nums bg-emerald-50 text-emerald-700">
+          Soma: <span data-beneficiary-sum-target="totalText"><%= format_pct(policy.beneficiaries_percentage_sum) %></span>
+        </span>
+        <button type="button" data-action="nested-form#add" class="rounded-xl border border-[#323A6E] dark:border-indigo-400 px-3 py-1.5 text-xs font-bold text-[#323A6E] dark:text-indigo-300 hover:bg-[#323A6E]/5 cursor-pointer">
+          + Adicionar Beneficiário
+        </button>
+      </div>
+    </div>
+
+    <div data-beneficiary-sum-target="warning" class="<%= policy.beneficiaries_consistent? ? 'hidden' : '' %> rounded-xl border border-amber-300/70 bg-amber-50 dark:bg-amber-500/15 px-4 py-2.5 text-xs font-bold text-amber-800 dark:text-amber-300">
+      ⚠ Atenção: a soma dos percentuais dos beneficiários não fecha 100%. Você pode salvar assim mesmo, mas o app destacará este alerta no Radar e na nota de saúde.
+    </div>
+
+    <div data-nested-form-target="container" class="space-y-3">
+      <%= f.fields_for :beneficiaries do |bf| %>
+        <%= render "beneficiary_fields", f: bf %>
+      <% end %>
+    </div>
+
+    <template data-nested-form-target="template">
+      <%= f.fields_for :beneficiaries, Beneficiary.new(relationship: "Cônjuge"), child_index: "NEW_RECORD" do |bf| %>
+        <%= render "beneficiary_fields", f: bf, is_new: true %>
+      <% end %>
+    </template>
+  </section>
+
+  <!-- 4. Coberturas Contratadas -->
+  <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-4" data-controller="nested-form">
+    <div class="flex items-center justify-between gap-3">
+      <div>
+        <h2 class="text-base font-bold text-[#323A6E] dark:text-white">4. Coberturas Contratadas</h2>
+        <p class="text-xs text-[#585858] dark:text-slate-400">Morte, IPA, Doenças Graves, DIT, Assistência Funeral e demais proteções.</p>
+      </div>
+
+      <button type="button" data-action="nested-form#add" class="rounded-xl border border-[#323A6E] dark:border-indigo-400 px-3 py-1.5 text-xs font-bold text-[#323A6E] dark:text-indigo-300 hover:bg-[#323A6E]/5 cursor-pointer">
+        + Adicionar Cobertura
+      </button>
+    </div>
+
+    <datalist id="suggested_coverages_list">
+      <% PolicyCoverage::SUGGESTED_NAMES.each do |cov_name| %>
+        <option value="<%= cov_name %>"></option>
+      <% end %>
+    </datalist>
+
+    <div data-nested-form-target="container" class="space-y-3">
+      <%= f.fields_for :coverages do |cf| %>
+        <%= render "coverage_fields", f: cf %>
+      <% end %>
+    </div>
+
+    <template data-nested-form-target="template">
+      <%= f.fields_for :coverages, PolicyCoverage.new, child_index: "NEW_RECORD" do |cf| %>
+        <%= render "coverage_fields", f: cf, is_new: true %>
+      <% end %>
+    </template>
+  </section>
+
+  <div class="flex items-center justify-end gap-3">
+    <%= link_to "Cancelar", policy.persisted? ? policy_path(policy) : policies_path, class: "rounded-xl border border-[#DCE2F0] dark:border-[#263259] px-5 py-3 text-sm font-bold text-[#585858] dark:text-slate-300" %>
+    <%= f.submit policy.persisted? ? "Salvar Alterações" : "Cadastrar Apólice e Gerar Parcelas", class: "rounded-xl bg-[#F26B35] hover:bg-[#DC5A25] px-6 py-3 text-sm font-bold text-white shadow-xs transition cursor-pointer" %>
+  </div>
+<% end %>

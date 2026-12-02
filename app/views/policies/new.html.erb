@@ -1,0 +1,11 @@
+<div class="max-w-4xl mx-auto space-y-6">
+  <div>
+    <%= link_to "← Voltar para Apólices", policies_path, class: "text-xs font-bold text-[#585858] dark:text-slate-400 hover:underline" %>
+    <h1 class="mt-1 text-2xl font-bold text-[#323A6E] dark:text-white">Nova Apólice de Vida Individual</h1>
+    <p class="text-sm text-[#585858] dark:text-slate-400">
+      Preencha os dados do segurado, produto, vigência, beneficiários e coberturas contratadas.
+    </p>
+  </div>
+
+  <%= render "form", policy: @policy %>
+</div>

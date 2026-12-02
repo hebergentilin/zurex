@@ -1,0 +1,31 @@
+<div id="<%= dom_id(installment) %>" class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+  <div class="flex items-center gap-3">
+    <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] text-xs font-bold text-[#323A6E] dark:text-indigo-300 tabular-nums">
+      #<%= installment.number %>
+    </span>
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="text-sm font-bold tabular-nums"><%= format_cents(installment.amount_cents) %></span>
+        <span class="rounded-full px-2 py-0.5 text-[11px] font-bold <%= status_badge_classes(installment.status) %>">
+          <%= installment.status_label %>
+        </span>
+      </div>
+      <p class="text-xs text-[#585858] dark:text-slate-400 tabular-nums">
+        Vencimento: <%= I18n.l(installment.due_date) %>
+        <% if installment.paid? && installment.paid_on %>
+          • Pago em <%= I18n.l(installment.paid_on) %>
+        <% elsif installment.days_overdue.positive? %>
+          • <span class="text-rose-600 dark:text-rose-400 font-bold"><%= installment.days_overdue %> dia(s) em atraso</span>
+        <% end %>
+      </p>
+    </div>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <%= button_to toggle_paid_policy_installment_path(policy, installment),
+          method: :patch,
+          class: "rounded-xl px-3.5 py-1.5 text-xs font-bold transition cursor-pointer #{installment.paid? ? 'border border-[#DCE2F0] dark:border-[#263259] text-[#585858] dark:text-slate-300 hover:bg-slate-50' : 'bg-[#323A6E] hover:bg-[#272E59] text-white'}" do %>
+      <%= installment.paid? ? "Desfazer baixa" : "Marcar como paga" %>
+    <% end %>
+  </div>
+</div>

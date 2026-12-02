@@ -1,0 +1,118 @@
+<div class="space-y-6">
+  <div>
+    <%= link_to "← Voltar para Apólices", policies_path, class: "text-xs font-bold text-[#585858] dark:text-slate-400 hover:underline" %>
+  </div>
+
+  <%= render "policies/header_summary", policy: @policy %>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Left / Main Column (2/3): Parcelas, Beneficiários, Coberturas -->
+    <div class="lg:col-span-2 space-y-6">
+      <!-- Cronograma de Parcelas -->
+      <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Acompanhamento de Parcelas</h2>
+            <p class="text-xs text-[#585858] dark:text-slate-400">
+              Marque cada parcela paga — o status e a nota de saúde atualizam instantaneamente.
+            </p>
+          </div>
+          <span class="text-xs font-bold text-[#585858] dark:text-slate-300 tabular-nums">
+            <%= format_cents(@policy.installment_amount_cents) %> • <%= @policy.frequency_label %>
+          </span>
+        </div>
+
+        <% if @policy.installments.empty? %>
+          <p class="rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] p-4 text-xs text-[#585858] dark:text-slate-400">
+            <% if @policy.proposal? %>
+              Esta apólice ainda está em fase de <strong>Proposta</strong>. Assim que mudar para Vigente, as parcelas serão geradas automaticamente.
+            <% else %>
+              Nenhuma parcela gerada para esta vigência.
+            <% end %>
+          </p>
+        <% else %>
+          <div id="policy_installments_list" class="divide-y divide-[#DCE2F0] dark:divide-[#263259]">
+            <% @policy.installments.each do |installment| %>
+              <%= render "installments/installment", installment: installment, policy: @policy %>
+            <% end %>
+          </div>
+        <% end %>
+      </section>
+
+      <!-- Beneficiários & Coberturas -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Beneficiários</h2>
+            <span class="rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums <%= @policy.beneficiaries_consistent? ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' %>">
+              <%= format_pct(@policy.beneficiaries_percentage_sum) %>
+            </span>
+          </div>
+
+          <% unless @policy.beneficiaries_consistent? %>
+            <div class="rounded-xl border border-amber-300/70 bg-amber-50 dark:bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-800 dark:text-amber-300">
+              ⚠ A soma dos beneficiários não fecha 100%. Revise na edição da apólice.
+            </div>
+          <% end %>
+
+          <% if @policy.beneficiaries.empty? %>
+            <p class="text-xs text-[#585858] dark:text-slate-400">Nenhum beneficiário cadastrado.</p>
+          <% else %>
+            <ul class="space-y-2">
+              <% @policy.beneficiaries.each do |b| %>
+                <li class="flex items-center justify-between rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2 text-xs">
+                  <div>
+                    <p class="font-bold text-slate-900 dark:text-white"><%= b.name %></p>
+                    <p class="text-[#585858] dark:text-slate-400"><%= b.relationship %></p>
+                  </div>
+                  <span class="font-bold text-[#323A6E] dark:text-indigo-300 tabular-nums"><%= format_pct(b.percentage) %></span>
+                </li>
+              <% end %>
+            </ul>
+          <% end %>
+        </section>
+
+        <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-3">
+          <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Coberturas Contratadas</h2>
+
+          <% if @policy.coverages.empty? %>
+            <p class="text-xs text-[#585858] dark:text-slate-400">Nenhuma cobertura detalhada.</p>
+          <% else %>
+            <ul class="space-y-2">
+              <% @policy.coverages.each do |c| %>
+                <li class="flex items-center justify-between rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2 text-xs">
+                  <div>
+                    <p class="font-bold text-slate-900 dark:text-white"><%= c.name %></p>
+                    <% if c.notes.present? %>
+                      <p class="text-[#585858] dark:text-slate-400"><%= c.notes %></p>
+                    <% end %>
+                  </div>
+                  <span class="font-bold text-[#323A6E] dark:text-indigo-300 tabular-nums">
+                    <%= c.insured_amount_cents.positive? ? format_cents_compact(c.insured_amount_cents) : "Inclusa" %>
+                  </span>
+                </li>
+              <% end %>
+            </ul>
+          <% end %>
+        </section>
+      </div>
+    </div>
+
+    <!-- Right Column (1/3): Score 0..100 + Timeline de Anotações -->
+    <div class="space-y-6">
+      <%= render "policies/health_card", policy: @policy, health_result: @health_result %>
+
+      <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-4">
+        <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Histórico e Anotações</h2>
+
+        <%= render "policy_notes/form", policy: @policy, note: @new_note %>
+
+        <div id="policy_notes_list" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+          <% @policy.policy_notes.each do |note| %>
+            <%= render "policy_notes/policy_note", note: note, policy: @policy %>
+          <% end %>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

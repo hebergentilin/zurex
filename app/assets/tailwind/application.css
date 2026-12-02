@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Ubuntu", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-zurex-blue: #323A6E;
+  --color-zurex-blue-hover: #272E59;
+  --color-zurex-navy: #1B2968;
+  --color-zurex-orange: #F26B35;
+  --color-zurex-orange-hover: #DC5A25;
+  --color-zurex-gray: #585858;
+  --color-zurex-bg: #F3F5FB;
+  --color-zurex-border: #DCE2F0;
+  --color-zurex-dark-bg: #0D1224;
+  --color-zurex-dark-card: #161E38;
+  --color-zurex-dark-border: #263259;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--color-zurex-bg);
+    color: #1E243B;
+  }
+
+  .dark body {
+    background-color: var(--color-zurex-dark-bg);
+    color: #F1F5F9;
+  }
+}
+
+/* Official Zurex Logo Vector Colors (Manual pages 4, 7 & 8) */
+.zurex-logo-navy {
+  fill: #1B2968;
+  transition: fill 150ms ease;
+}
+
+.zurex-logo-orange {
+  fill: #F26B35;
+}
+
+.zurex-logo-subtitle {
+  fill: #585858;
+  transition: fill 150ms ease;
+}
+
+/* Negative version in Dark Mode or on Zurex Blue surfaces (Manual page 7) */
+.dark .zurex-logo-navy,
+.logo-negative .zurex-logo-navy {
+  fill: #FFFFFF;
+}
+
+.dark .zurex-logo-subtitle,
+.logo-negative .zurex-logo-subtitle {
+  fill: #CBD5E1;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

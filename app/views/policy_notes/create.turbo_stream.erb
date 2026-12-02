@@ -1,0 +1,2 @@
+<%= turbo_stream.prepend "policy_notes_list", partial: "policy_notes/policy_note", locals: { note: @note, policy: @policy } %>
+<%= turbo_stream.replace "new_policy_note_form", partial: "policy_notes/form", locals: { policy: @policy, note: @new_note } %>

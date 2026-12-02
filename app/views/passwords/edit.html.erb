@@ -1,0 +1,19 @@
+<div class="min-h-[70vh] flex items-center justify-center py-8">
+  <div class="w-full max-w-md rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-8 shadow-sm">
+    <h1 class="text-xl font-bold text-[#323A6E] dark:text-white mb-4">Definir nova senha</h1>
+
+    <%= form_with url: password_path(params[:token]), method: :put, class: "space-y-4" do |form| %>
+      <div>
+        <%= form.label :password, "Nova senha", class: "block text-sm font-medium mb-1" %>
+        <%= form.password_field :password, required: true, maxlength: 72, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+      </div>
+
+      <div>
+        <%= form.label :password_confirmation, "Confirmar nova senha", class: "block text-sm font-medium mb-1" %>
+        <%= form.password_field :password_confirmation, required: true, maxlength: 72, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+      </div>
+
+      <%= form.submit "Salvar nova senha", class: "w-full rounded-xl bg-[#323A6E] hover:bg-[#272E59] px-4 py-3 text-sm font-bold text-white cursor-pointer" %>
+    <% end %>
+  </div>
+</div>

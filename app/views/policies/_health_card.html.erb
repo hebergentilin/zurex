@@ -1,0 +1,29 @@
+<section id="policy_health_card" class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-4">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Saúde da Apólice</h2>
+      <p class="text-xs text-[#585858] dark:text-slate-400"><%= health_result.grade %></p>
+    </div>
+    <div class="flex items-baseline gap-1 rounded-2xl px-3.5 py-2 ring-1 ring-inset tabular-nums <%= health_score_classes(health_result.score) %>">
+      <span class="text-2xl font-bold"><%= health_result.score %></span>
+      <span class="text-xs font-bold">/100</span>
+    </div>
+  </div>
+
+  <div class="h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+    <div class="h-full rounded-full transition-all <%= health_result.score >= 80 ? 'bg-emerald-500' : (health_result.score >= 50 ? 'bg-[#F26B35]' : 'bg-rose-500') %>" style="width: <%= health_result.score %>%;"></div>
+  </div>
+
+  <ul class="space-y-2 text-xs">
+    <% health_result.factors.each do |factor| %>
+      <li class="flex items-center justify-between gap-2 rounded-lg bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2">
+        <span class="text-slate-700 dark:text-slate-300"><%= factor.label %></span>
+        <% if factor.delta.negative? %>
+          <span class="font-bold text-rose-600 dark:text-rose-400 tabular-nums"><%= factor.delta %> pts</span>
+        <% else %>
+          <span class="font-bold text-emerald-600 dark:text-emerald-400">OK</span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>

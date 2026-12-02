@@ -1,0 +1,35 @@
+<div class="min-h-[75vh] flex items-center justify-center py-8">
+  <div class="w-full max-w-md rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-8 shadow-sm">
+    <div class="flex flex-col items-center text-center mb-8">
+      <%= render "shared/brand_logo", variant: :primary, css_class: "h-12 w-auto mb-3" %>
+      <span class="inline-flex items-center rounded-full bg-[#323A6E]/10 dark:bg-white/10 px-3 py-1 text-xs font-bold text-[#323A6E] dark:text-white">
+        Zurex Vida • Carteira Individual
+      </span>
+      <p class="mt-2 text-sm text-[#585858] dark:text-slate-400">
+        Acesse seu espaço privado para acompanhar apólices, parcelas, radar e lacunas de proteção.
+      </p>
+    </div>
+
+    <%= form_with url: session_path, class: "space-y-4" do |form| %>
+      <div>
+        <%= form.label :email_address, "E-mail", class: "block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1" %>
+        <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", placeholder: "corretor@zurex.com.br", value: params[:email_address], class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm focus:border-[#323A6E] focus:outline-none focus:ring-2 focus:ring-[#323A6E]/20" %>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <%= form.label :password, "Senha", class: "block text-sm font-medium text-slate-700 dark:text-slate-200" %>
+          <%= link_to "Esqueceu a senha?", new_password_path, class: "text-xs font-medium text-[#323A6E] dark:text-indigo-300 hover:underline" %>
+        </div>
+        <%= form.password_field :password, required: true, autocomplete: "current-password", maxlength: 72, placeholder: "••••••••", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm focus:border-[#323A6E] focus:outline-none focus:ring-2 focus:ring-[#323A6E]/20" %>
+      </div>
+
+      <%= form.submit "Entrar na Carteira", class: "w-full rounded-xl bg-[#323A6E] hover:bg-[#272E59] px-4 py-3 text-sm font-bold text-white shadow-xs transition cursor-pointer" %>
+    <% end %>
+
+    <div class="mt-6 pt-5 border-t border-[#DCE2F0] dark:border-[#263259] text-center text-sm text-[#585858] dark:text-slate-400">
+      Novo por aqui?
+      <%= link_to "Criar conta de corretor", new_registration_path, class: "font-bold text-[#F26B35] hover:underline" %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,17 @@
+mariana_spouse:
+  policy: healthy_active
+  name: Rafael Costa
+  relationship: "Cônjuge"
+  percentage: 60.0
+
+mariana_child:
+  policy: healthy_active
+  name: Clara Costa
+  relationship: "Filho(a)"
+  percentage: 40.0
+
+eduardo_incomplete:
+  policy: overdue_policy
+  name: Patrícia Almeida
+  relationship: "Cônjuge"
+  percentage: 75.0

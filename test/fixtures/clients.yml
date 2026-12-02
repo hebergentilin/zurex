@@ -1,0 +1,25 @@
+mariana:
+  user: one
+  name: Mariana Costa
+  document_number: "123.456.789-00"
+  birth_date: 1988-12-04
+  phone: "(11) 99123-4567"
+  email: mariana@exemplo.com
+  annual_income_cents: 20000000
+
+eduardo:
+  user: one
+  name: Eduardo Almeida
+  document_number: "987.654.321-11"
+  birth_date: 1980-05-20
+  phone: "(17) 99222-3344"
+  email: eduardo@exemplo.com
+  annual_income_cents: 35000000
+
+other_broker_client:
+  user: two
+  name: Cliente Isolado
+  document_number: "111.222.333-44"
+  birth_date: 1992-03-10
+  phone: "(21) 99999-0000"
+  annual_income_cents: 15000000

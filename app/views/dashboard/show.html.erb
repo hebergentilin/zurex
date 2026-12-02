@@ -1,0 +1,199 @@
+<div class="space-y-6">
+  <% unless @metrics.has_policies %>
+    <div class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-10 sm:p-14 text-center shadow-xs">
+      <div class="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-2xl bg-[#323A6E]/8 dark:bg-white/5">
+        <%= render "shared/brand_logo", variant: :shield, css_class: "h-12 w-auto" %>
+      </div>
+      <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white">Sua carteira Zurex Vida está pronta</h1>
+      <p class="mt-2 max-w-lg mx-auto text-sm text-[#585858] dark:text-slate-400">
+        Cadastre sua primeira apólice de seguro de vida individual para acompanhar parcelas, nota de saúde (0–100), radar de ações, lacuna de proteção e mensagens prontas de WhatsApp.
+      </p>
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <%= link_to "+ Cadastrar Primeira Apólice", new_policy_path, class: "inline-flex items-center rounded-xl bg-[#F26B35] hover:bg-[#DC5A25] px-5 py-3 text-sm font-bold text-white shadow-xs transition" %>
+        <%= link_to "Importar Backup JSON", settings_path, class: "inline-flex items-center rounded-xl border border-[#DCE2F0] dark:border-[#263259] px-5 py-3 text-sm font-bold text-[#323A6E] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition" %>
+      </div>
+    </div>
+  <% else %>
+    <!-- Hero Zurex Institutional Card (#323A6E) -->
+    <section class="relative overflow-hidden rounded-2xl bg-[#323A6E] p-6 sm:p-8 text-white shadow-sm">
+      <div class="pointer-events-none absolute -right-6 -bottom-10 opacity-10">
+        <%= render "shared/brand_logo", variant: :shield, negative: true, css_class: "h-56 w-auto" %>
+      </div>
+
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-widest text-indigo-200">Capital sob Proteção</p>
+          <p class="mt-1 text-3xl sm:text-4xl font-bold tracking-tight tabular-nums">
+            <%= format_cents(@metrics.protected_capital_cents) %>
+          </p>
+          <p class="mt-2 text-xs sm:text-sm text-indigo-100/90">
+            <%= @metrics.policies_count %> apólice(s) na carteira • <%= @metrics.clients_count %> segurado(s)
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 lg:min-w-[520px]">
+          <div class="rounded-xl bg-white/10 backdrop-blur-xs p-4 border border-white/10">
+            <p class="text-xs font-medium text-indigo-200">Prêmio Anual</p>
+            <p class="mt-1 text-xl font-bold tabular-nums"><%= format_cents_compact(@metrics.annual_premium_cents) %></p>
+            <p class="mt-0.5 text-[11px] text-indigo-200/80">Apólices sob proteção</p>
+          </div>
+
+          <div class="rounded-xl bg-white/10 backdrop-blur-xs p-4 border border-white/10">
+            <p class="text-xs font-medium text-indigo-200">Comissão Estimada/Ano</p>
+            <p class="mt-1 text-xl font-bold text-[#F26B35] tabular-nums"><%= format_cents_compact(@metrics.estimated_annual_commission_cents) %></p>
+            <p class="mt-0.5 text-[11px] text-indigo-200/80">
+              <%= format_pct(current_user.first_year_commission_rate) %> 1º ano • <%= format_pct(current_user.renewal_commission_rate) %> renov.
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-white/10 backdrop-blur-xs p-4 border border-white/10">
+            <p class="text-xs font-medium text-indigo-200">Saúde da Carteira</p>
+            <div class="mt-1 flex items-baseline gap-2">
+              <span class="text-2xl font-bold tabular-nums"><%= @metrics.portfolio_health_score %></span>
+              <span class="text-xs font-bold text-indigo-200">/ 100</span>
+            </div>
+            <p class="mt-0.5 text-[11px] font-bold text-emerald-300"><%= @metrics.portfolio_health_grade %></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Charts Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- 1. Prêmios previstos nos próximos 6 meses -->
+      <section class="lg:col-span-2 rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs">
+        <div class="flex items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Prêmios Previstos (Próximos 6 Meses)</h2>
+            <p class="text-xs text-[#585858] dark:text-slate-400">Parcelas pagas e previstas mês a mês</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-[#585858] dark:text-slate-400">
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-xs bg-[#323A6E] dark:bg-indigo-400"></span> Previsto</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-xs bg-[#F26B35]"></span> Pago</span>
+          </div>
+        </div>
+
+        <% max_bucket = [@metrics.upcoming_premiums_6_months.map(&:total_cents).max.to_i, 1].max %>
+        <div class="grid grid-cols-6 gap-3 items-end h-48 pt-6 border-b border-[#DCE2F0] dark:border-[#263259]">
+          <% @metrics.upcoming_premiums_6_months.each do |bucket| %>
+            <% total_h = ((bucket.total_cents.to_f / max_bucket) * 100).round %>
+            <% paid_ratio = bucket.total_cents.positive? ? ((bucket.paid_cents.to_f / bucket.total_cents) * 100).round : 0 %>
+            <div class="flex flex-col items-center justify-end h-full group">
+              <span class="mb-1.5 text-[11px] font-bold text-[#585858] dark:text-slate-300 tabular-nums">
+                <%= bucket.total_cents.positive? ? format_cents_compact(bucket.total_cents) : "—" %>
+              </span>
+              <div class="w-full max-w-[44px] rounded-t-lg bg-[#323A6E]/85 dark:bg-indigo-400/75 relative overflow-hidden transition-all" style="height: <%= [total_h, bucket.total_cents.positive? ? 8 : 2].max %>%;">
+                <% if paid_ratio.positive? %>
+                  <div class="absolute bottom-0 inset-x-0 bg-[#F26B35]" style="height: <%= paid_ratio %>%;"></div>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+        <div class="grid grid-cols-6 gap-3 pt-2.5 text-center">
+          <% @metrics.upcoming_premiums_6_months.each do |bucket| %>
+            <span class="text-xs font-medium text-[#585858] dark:text-slate-400"><%= bucket.label %></span>
+          <% end %>
+        </div>
+      </section>
+
+      <!-- 2. Distribuição por Status -->
+      <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs flex flex-col justify-between">
+        <div>
+          <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Status da Carteira</h2>
+          <p class="text-xs text-[#585858] dark:text-slate-400 mb-4">Distribuição atual das apólices</p>
+
+          <div class="flex h-3 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 mb-5">
+            <% status_colors = { "active" => "bg-emerald-500", "overdue" => "bg-rose-500", "proposal" => "bg-amber-400", "expired" => "bg-[#F26B35]", "cancelled" => "bg-slate-400" } %>
+            <% @metrics.status_breakdown.each do |slice| %>
+              <% next if slice.percentage <= 0 %>
+              <div class="<%= status_colors.fetch(slice.status, 'bg-[#323A6E]') %>" style="width: <%= slice.percentage %>%;" title="<%= "#{slice.label}: #{slice.count}" %>"></div>
+            <% end %>
+          </div>
+
+          <ul class="space-y-3">
+            <% @metrics.status_breakdown.each do |slice| %>
+              <li class="flex items-center justify-between text-sm">
+                <div class="flex items-center gap-2">
+                  <span class="h-2.5 w-2.5 rounded-full <%= status_colors.fetch(slice.status, 'bg-[#323A6E]') %>"></span>
+                  <span class="font-medium"><%= slice.label %></span>
+                </div>
+                <div class="flex items-center gap-3 tabular-nums">
+                  <span class="text-xs text-[#585858] dark:text-slate-400"><%= format_pct(slice.percentage) %></span>
+                  <span class="font-bold"><%= slice.count %></span>
+                </div>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-[#DCE2F0] dark:border-[#263259] flex items-center justify-between text-xs">
+          <span class="text-[#585858] dark:text-slate-400">Em atraso hoje: <strong class="text-rose-600 dark:text-rose-400 tabular-nums"><%= @metrics.overdue_count %></strong></span>
+          <%= link_to "Ver todas →", policies_path, class: "font-bold text-[#323A6E] dark:text-indigo-300 hover:underline" %>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom Grid: Insurers + Urgent Radar Preview -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- 3. Seguradoras -->
+      <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs">
+        <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Participação por Seguradora</h2>
+        <p class="text-xs text-[#585858] dark:text-slate-400 mb-4">Capital segurado distribuído por companhia</p>
+
+        <% if @metrics.insurer_breakdown.empty? %>
+          <p class="text-sm text-[#585858] dark:text-slate-400 py-4">Nenhuma apólice operacional no momento.</p>
+        <% else %>
+          <div class="space-y-3.5">
+            <% @metrics.insurer_breakdown.each do |ins| %>
+              <div>
+                <div class="flex items-center justify-between text-sm mb-1">
+                  <span class="font-bold text-slate-800 dark:text-slate-100"><%= ins.insurer %> <span class="text-xs font-normal text-[#585858] dark:text-slate-400">(<%= ins.count %>)</span></span>
+                  <span class="font-bold tabular-nums text-[#323A6E] dark:text-indigo-300"><%= format_cents_compact(ins.capital_cents) %> <span class="text-xs font-normal text-[#585858] dark:text-slate-400">(<%= format_pct(ins.share_percentage) %>)</span></span>
+                </div>
+                <div class="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full bg-[#323A6E] dark:bg-[#F26B35]" style="width: <%= [ins.share_percentage, 4].max %>%;"></div>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </section>
+
+      <!-- Destaques do Radar -->
+      <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Radar Prioritário</h2>
+            <p class="text-xs text-[#585858] dark:text-slate-400">O que pede sua ação imediata</p>
+          </div>
+          <%= link_to "Abrir Radar (#{radar_alert_count}) →", radar_path, class: "text-xs font-bold text-[#F26B35] hover:underline" %>
+        </div>
+
+        <% if @urgent_items.empty? %>
+          <div class="rounded-xl bg-emerald-50/70 dark:bg-emerald-500/10 p-5 text-center">
+            <p class="text-sm font-bold text-emerald-800 dark:text-emerald-300">Tudo em dia na carteira!</p>
+            <p class="text-xs text-emerald-700/80 dark:text-emerald-300/80 mt-1">Nenhuma pendência urgente encontrada hoje.</p>
+          </div>
+        <% else %>
+          <div class="space-y-2.5">
+            <% @urgent_items.each do |item| %>
+              <div class="flex items-center justify-between gap-3 rounded-xl border border-[#DCE2F0] dark:border-[#263259] px-3.5 py-2.5 <%= radar_severity_classes(item.severity) %>">
+                <div class="min-w-0">
+                  <p class="text-sm font-bold truncate"><%= item.title %></p>
+                  <p class="text-xs text-[#585858] dark:text-slate-400 truncate"><%= item.subtitle %></p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="rounded-md bg-slate-100 dark:bg-white/10 px-2 py-0.5 text-[11px] font-bold tabular-nums"><%= item.badge_text %></span>
+                  <% if item.policy %>
+                    <%= link_to "Ver", policy_path(item.policy), class: "text-xs font-bold text-[#323A6E] dark:text-indigo-300 hover:underline" %>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </section>
+    </div>
+  <% end %>
+</div>

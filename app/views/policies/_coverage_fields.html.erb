@@ -1,0 +1,25 @@
+<div data-nested-item data-new-record="<%= local_assigns[:is_new] ? 'true' : 'false' %>" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] p-3">
+  <%= f.hidden_field :id if f.object&.persisted? %>
+  <%= f.hidden_field :_destroy %>
+
+  <div class="sm:col-span-5">
+    <%= f.label :name, "Cobertura", class: "block text-[11px] font-bold text-[#585858] dark:text-slate-400 mb-1" %>
+    <%= f.text_field :name, list: "suggested_coverages_list", placeholder: "Ex.: Doenças Graves", class: "w-full rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-3 py-2 text-sm" %>
+  </div>
+
+  <div class="sm:col-span-3">
+    <%= f.label :insured_amount, "Capital (R$)", class: "block text-[11px] font-bold text-[#585858] dark:text-slate-400 mb-1" %>
+    <%= f.number_field :insured_amount, step: "0.01", min: 0, value: f.object&.insured_amount_cents.to_i.positive? ? f.object.insured_amount : nil, placeholder: "500000.00", class: "w-full rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-3 py-2 text-sm tabular-nums" %>
+  </div>
+
+  <div class="sm:col-span-3">
+    <%= f.label :notes, "Observação / franquia", class: "block text-[11px] font-bold text-[#585858] dark:text-slate-400 mb-1" %>
+    <%= f.text_field :notes, placeholder: "Ex.: 20 patologias", class: "w-full rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-3 py-2 text-sm" %>
+  </div>
+
+  <div class="sm:col-span-1 flex justify-end">
+    <button type="button" data-action="nested-form#remove" class="rounded-lg px-2.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer" title="Remover cobertura">
+      Remover
+    </button>
+  </div>
+</div>

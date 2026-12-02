@@ -1,0 +1,82 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white">Radar de Ações</h1>
+      <p class="text-sm text-[#585858] dark:text-slate-400">
+        Priorizado do mais urgente ao menos urgente: atrasos, vigências, propostas paradas, beneficiários e aniversários.
+      </p>
+    </div>
+    <span class="inline-flex items-center self-start rounded-xl bg-[#323A6E] px-3.5 py-2 text-xs font-bold text-white tabular-nums">
+      <%= @all_items.size %> ação(ões) mapeada(s)
+    </span>
+  </div>
+
+  <!-- Category Filters -->
+  <div class="flex flex-wrap gap-2">
+    <%= link_to radar_path, class: "rounded-full px-3.5 py-1.5 text-xs font-bold transition #{@selected_category.nil? ? 'bg-[#323A6E] text-white' : 'bg-white dark:bg-[#161E38] border border-[#DCE2F0] dark:border-[#263259] text-[#585858] dark:text-slate-300'}" do %>
+      Todos (<%= @all_items.size %>)
+    <% end %>
+
+    <% Portfolio::RadarBuilder::CATEGORY_LABELS.each do |cat_key, cat_label| %>
+      <% count = @counts_by_category.fetch(cat_key, 0) %>
+      <% next if count.zero? && @selected_category != cat_key %>
+      <%= link_to radar_path(category: cat_key), class: "rounded-full px-3.5 py-1.5 text-xs font-bold transition #{@selected_category == cat_key ? 'bg-[#F26B35] text-white' : 'bg-white dark:bg-[#161E38] border border-[#DCE2F0] dark:border-[#263259] text-[#585858] dark:text-slate-300'}" do %>
+        <%= cat_label %> (<%= count %>)
+      <% end %>
+    <% end %>
+  </div>
+
+  <% if @items.empty? %>
+    <div class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-12 text-center">
+      <%= render "shared/brand_logo", variant: :shield, css_class: "h-12 w-auto mx-auto mb-3 opacity-80" %>
+      <h2 class="text-lg font-bold text-[#323A6E] dark:text-white">Radar limpo!</h2>
+      <p class="mt-1 text-sm text-[#585858] dark:text-slate-400">Nenhum alerta pendente para este filtro no momento.</p>
+    </div>
+  <% else %>
+    <div class="space-y-3" id="radar_items_list">
+      <% @items.each do |item| %>
+        <div id="radar_item_<%= item.id %>" class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 <%= radar_severity_classes(item.severity) %>">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-md bg-[#323A6E]/10 dark:bg-white/10 px-2 py-0.5 text-[11px] font-bold text-[#323A6E] dark:text-indigo-200">
+                <%= item.category_label %>
+              </span>
+              <span class="rounded-md bg-[#F26B35]/15 px-2 py-0.5 text-[11px] font-bold text-[#F26B35] tabular-nums">
+                <%= item.badge_text %>
+              </span>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white"><%= item.title %></h3>
+            <p class="text-xs sm:text-sm text-[#585858] dark:text-slate-400"><%= item.subtitle %></p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <% if item.installment && item.policy && !item.installment.paid? %>
+              <%= button_to "Marcar paga",
+                    toggle_paid_policy_installment_path(item.policy, item.installment),
+                    method: :patch,
+                    form: { data: { turbo: false } },
+                    class: "rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white cursor-pointer transition" %>
+            <% end %>
+
+            <% if item.client %>
+              <%= link_to preview_whatsapp_message_path(
+                    client_id: item.client.id,
+                    policy_id: item.policy&.id,
+                    installment_id: item.installment&.id,
+                    template: item.whatsapp_template
+                  ),
+                  data: { turbo_frame: "modal_frame" },
+                  class: "inline-flex items-center gap-1.5 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] px-3.5 py-2 text-xs font-bold text-white transition" do %>
+                <span>WhatsApp</span>
+              <% end %>
+            <% end %>
+
+            <% if item.policy %>
+              <%= link_to "Abrir apólice", policy_path(item.policy), class: "rounded-xl border border-[#DCE2F0] dark:border-[#263259] px-3.5 py-2 text-xs font-bold text-[#323A6E] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition" %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,15 @@
+mariana_death:
+  policy: healthy_active
+  name: Morte Qualquer Causa
+  insured_amount_cents: 200000000
+
+mariana_illness:
+  policy: healthy_active
+  name: Doenças Graves
+  insured_amount_cents: 50000000
+  notes: "20 patologias"
+
+eduardo_death:
+  policy: overdue_policy
+  name: Morte Qualquer Causa
+  insured_amount_cents: 100000000

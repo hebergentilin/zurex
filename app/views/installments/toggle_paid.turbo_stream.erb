@@ -1,0 +1,8 @@
+<%= turbo_stream.replace dom_id(@installment), partial: "installments/installment", locals: { installment: @installment, policy: @policy } %>
+<%= turbo_stream.replace "policy_header_summary", partial: "policies/header_summary", locals: { policy: @policy } %>
+<%= turbo_stream.replace "policy_health_card", partial: "policies/health_card", locals: { policy: @policy, health_result: @health_result } %>
+<%= turbo_stream.update "policy_notes_list" do %>
+  <% @policy.policy_notes.reload.each do |note| %>
+    <%= render "policy_notes/policy_note", note: note, policy: @policy %>
+  <% end %>
+<% end %>

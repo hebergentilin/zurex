@@ -1,0 +1,25 @@
+<div data-nested-item data-new-record="<%= local_assigns[:is_new] ? 'true' : 'false' %>" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] p-3">
+  <%= f.hidden_field :id if f.object&.persisted? %>
+  <%= f.hidden_field :_destroy %>
+
+  <div class="sm:col-span-5">
+    <%= f.label :name, "Nome do beneficiário", class: "block text-[11px] font-bold text-[#585858] dark:text-slate-400 mb-1" %>
+    <%= f.text_field :name, placeholder: "Ex.: Lucas Costa Silva", class: "w-full rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-3 py-2 text-sm" %>
+  </div>
+
+  <div class="sm:col-span-4">
+    <%= f.label :relationship, "Parentesco", class: "block text-[11px] font-bold text-[#585858] dark:text-slate-400 mb-1" %>
+    <%= f.select :relationship, Beneficiary::RELATIONSHIPS, {}, class: "w-full rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-3 py-2 text-sm" %>
+  </div>
+
+  <div class="sm:col-span-2">
+    <%= f.label :percentage, "Participação (%)", class: "block text-[11px] font-bold text-[#585858] dark:text-slate-400 mb-1" %>
+    <%= f.number_field :percentage, step: "0.01", min: 0.01, max: 100, data: { beneficiary_percentage: true, action: "input->beneficiary-sum#recalculate" }, class: "w-full rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-3 py-2 text-sm tabular-nums" %>
+  </div>
+
+  <div class="sm:col-span-1 flex justify-end">
+    <button type="button" data-action="nested-form#remove" class="rounded-lg px-2.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer" title="Remover beneficiário">
+      Remover
+    </button>
+  </div>
+</div>

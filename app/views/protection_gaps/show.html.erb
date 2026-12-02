@@ -1,0 +1,101 @@
+<div class="space-y-6">
+  <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white">Lacuna de Proteção</h1>
+      <p class="text-sm text-[#585858] dark:text-slate-400">
+        Compara o capital segurado atual com a <strong>renda anual × múltiplo</strong> para revelar quanto falta proteger e quem abordar primeiro.
+      </p>
+    </div>
+
+    <%= form_with url: protection_gap_path, method: :get, data: { turbo_frame: "protection_gap_results" }, class: "flex items-center gap-2 bg-white dark:bg-[#161E38] border border-[#DCE2F0] dark:border-[#263259] rounded-xl px-3.5 py-2" do |f| %>
+      <label for="multiple" class="text-xs font-bold text-[#585858] dark:text-slate-300">Múltiplo da renda anual:</label>
+      <%= select_tag :multiple,
+            options_for_select([["5× renda anual", 5], ["8× renda anual", 8], ["10× renda anual (Padrão)", 10], ["12× renda anual", 12], ["15× renda anual", 15], ["20× renda anual", 20]], @analysis.multiple.to_i),
+            onchange: "this.form.requestSubmit()",
+            class: "rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-2.5 py-1 text-xs font-bold text-[#323A6E] dark:text-white" %>
+      <noscript><%= f.submit "Simular", class: "text-xs font-bold text-[#F26B35]" %></noscript>
+    <% end %>
+  </div>
+
+  <%= turbo_frame_tag "protection_gap_results" do %>
+    <div class="space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-5 shadow-xs">
+          <p class="text-xs font-bold uppercase tracking-wider text-[#585858] dark:text-slate-400">Proteção Ideal (<%= @analysis.multiple.to_i %>×)</p>
+          <p class="mt-1 text-2xl font-bold text-[#323A6E] dark:text-white tabular-nums"><%= format_cents(@analysis.total_recommended_cents) %></p>
+        </div>
+
+        <div class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-5 shadow-xs">
+          <p class="text-xs font-bold uppercase tracking-wider text-[#585858] dark:text-slate-400">Capital Contratado Atual</p>
+          <p class="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums"><%= format_cents(@analysis.total_current_cents) %></p>
+        </div>
+
+        <div class="rounded-2xl border border-[#F26B35]/30 bg-[#F26B35]/5 dark:bg-[#F26B35]/10 p-5 shadow-xs">
+          <p class="text-xs font-bold uppercase tracking-wider text-[#F26B35]">Lacuna Total Descoberta</p>
+          <p class="mt-1 text-2xl font-bold text-[#F26B35] tabular-nums"><%= format_cents(@analysis.total_gap_cents) %></p>
+          <p class="mt-0.5 text-xs text-[#585858] dark:text-slate-300"><%= @analysis.clients_with_gap_count %> cliente(s) com oportunidade de ampliação</p>
+        </div>
+      </div>
+
+      <% if @analysis.items.empty? %>
+        <div class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-10 text-center">
+          <p class="text-sm text-[#585858] dark:text-slate-400">Cadastre apólices informando a renda anual do segurado para analisar a lacuna de proteção.</p>
+        </div>
+      <% else %>
+        <div class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] overflow-hidden shadow-xs">
+          <div class="px-6 py-4 border-b border-[#DCE2F0] dark:border-[#263259] flex items-center justify-between">
+            <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Prioridade de Abordagem</h2>
+            <span class="text-xs text-[#585858] dark:text-slate-400">Ordenado pela maior lacuna financeira</span>
+          </div>
+
+          <div class="divide-y divide-[#DCE2F0] dark:divide-[#263259]">
+            <% @analysis.items.each_with_index do |item, idx| %>
+              <div class="p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div class="space-y-1.5 flex-1">
+                  <div class="flex items-center gap-2.5">
+                    <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#323A6E] text-xs font-bold text-white tabular-nums"><%= idx + 1 %></span>
+                    <span class="text-base font-bold"><%= item.client.name %></span>
+                    <% if item.annual_income_cents <= 0 %>
+                      <span class="rounded-md bg-amber-50 dark:bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">Renda não informada</span>
+                    <% elsif item.gap_cents.zero? %>
+                      <span class="rounded-md bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">100% Protegido</span>
+                    <% end %>
+                  </div>
+
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-[#585858] dark:text-slate-400 tabular-nums">
+                    <span>Renda anual: <strong><%= format_cents(item.annual_income_cents) %></strong></span>
+                    <span>Meta (<%= item.multiple.to_i %>×): <strong><%= format_cents(item.recommended_cents) %></strong></span>
+                    <span>Atual: <strong><%= format_cents(item.current_coverage_cents) %></strong></span>
+                    <span class="text-[#F26B35] font-bold">Falta: <%= format_cents(item.gap_cents) %></span>
+                  </div>
+
+                  <div class="h-2 w-full max-w-md rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div class="h-full rounded-full <%= item.coverage_pct >= 100 ? 'bg-emerald-500' : 'bg-[#323A6E] dark:bg-indigo-400' %>" style="width: <%= [item.coverage_pct, 100].min %>%;"></div>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  <%= link_to preview_whatsapp_message_path(
+                        client_id: item.client.id,
+                        policy_id: item.primary_policy&.id,
+                        template: "coverage_review",
+                        gap_cents: item.gap_cents
+                      ),
+                      data: { turbo_frame: "modal_frame" },
+                      class: "rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] px-3.5 py-2 text-xs font-bold text-white transition" do %>
+                    Abordar no WhatsApp
+                  <% end %>
+
+                  <% if item.primary_policy %>
+                    <%= link_to "Ver Apólice", policy_path(item.primary_policy), data: { turbo_frame: "_top" }, class: "rounded-xl border border-[#DCE2F0] dark:border-[#263259] px-3.5 py-2 text-xs font-bold text-[#323A6E] dark:text-slate-200" %>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

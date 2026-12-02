@@ -1,0 +1,58 @@
+healthy_active:
+  user: one
+  client: mariana
+  policy_number: "ZRX-1001"
+  insurer: Prudential
+  product_name: Vida Inteira
+  status: active
+  effective_from: <%= Date.current - 2.months %>
+  effective_until: <%= Date.current + 10.months %>
+  coverage_amount_cents: 200000000
+  installment_amount_cents: 50000
+  payment_frequency: monthly
+  is_renewal: false
+  health_score: 100
+
+overdue_policy:
+  user: one
+  client: eduardo
+  policy_number: "ZRX-1002"
+  insurer: Icatu
+  product_name: Horizonte Vida
+  status: overdue
+  effective_from: <%= Date.current - 2.months %>
+  effective_until: <%= Date.current + 10.months %>
+  coverage_amount_cents: 100000000
+  installment_amount_cents: 40000
+  payment_frequency: monthly
+  is_renewal: false
+  health_score: 40
+
+stalled_proposal:
+  user: one
+  client: eduardo
+  policy_number: "PROP-500"
+  insurer: MAG Seguros
+  product_name: Temporário 15 Anos
+  status: proposal
+  proposal_submitted_at: <%= Date.current - 20.days %>
+  coverage_amount_cents: 150000000
+  installment_amount_cents: 30000
+  payment_frequency: monthly
+  is_renewal: false
+  health_score: 70
+
+other_broker_policy:
+  user: two
+  client: other_broker_client
+  policy_number: "OTHER-999"
+  insurer: Porto Seguro
+  product_name: Vida Individual
+  status: active
+  effective_from: <%= Date.current - 1.month %>
+  effective_until: <%= Date.current + 11.months %>
+  coverage_amount_cents: 150000000
+  installment_amount_cents: 35000
+  payment_frequency: monthly
+  is_renewal: false
+  health_score: 100

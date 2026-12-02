@@ -1,0 +1,22 @@
+<div class="min-h-[70vh] flex items-center justify-center py-8">
+  <div class="w-full max-w-md rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-8 shadow-sm">
+    <div class="text-center mb-6">
+      <%= render "shared/brand_logo", variant: :shield, css_class: "h-12 w-auto mx-auto mb-3" %>
+      <h1 class="text-xl font-bold text-[#323A6E] dark:text-white">Recuperar senha</h1>
+      <p class="mt-1 text-sm text-[#585858] dark:text-slate-400">Informe seu e-mail para receber o link de redefinição.</p>
+    </div>
+
+    <%= form_with url: passwords_path, class: "space-y-4" do |form| %>
+      <div>
+        <%= form.label :email_address, "E-mail cadastrado", class: "block text-sm font-medium mb-1" %>
+        <%= form.email_field :email_address, required: true, autofocus: true, value: params[:email_address], class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+      </div>
+
+      <%= form.submit "Enviar instruções", class: "w-full rounded-xl bg-[#323A6E] hover:bg-[#272E59] px-4 py-3 text-sm font-bold text-white cursor-pointer" %>
+    <% end %>
+
+    <div class="mt-5 text-center text-sm">
+      <%= link_to "Voltar ao login", new_session_path, class: "text-[#585858] dark:text-slate-400 hover:underline" %>
+    </div>
+  </div>
+</div>

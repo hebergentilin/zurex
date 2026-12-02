@@ -1,0 +1,110 @@
+<div class="max-w-4xl mx-auto space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white">Mais • Configurações e Dados</h1>
+    <p class="text-sm text-[#585858] dark:text-slate-400">
+      Ajuste sua tabela de comissão, múltiplo padrão da lacuna de proteção, aparência e portabilidade da carteira.
+    </p>
+  </div>
+
+  <% if current_user.errors.any? %>
+    <div class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-500/10 p-4 text-xs text-rose-700 dark:text-rose-300">
+      <ul class="list-disc pl-4 space-y-1">
+        <% current_user.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <!-- Broker & Commission Preferences -->
+  <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs">
+    <h2 class="text-base font-bold text-[#323A6E] dark:text-white mb-1">Tabela de Comissão e Parâmetros</h2>
+    <p class="text-xs text-[#585858] dark:text-slate-400 mb-5">
+      Os percentuais padrão (50% no 1º ano e 5% na renovação) alimentam o cálculo de comissão estimada no Painel.
+    </p>
+
+    <%= form_with model: current_user, url: settings_path, method: :patch, class: "space-y-5" do |f| %>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <%= f.label :name, "Nome do Corretor", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+          <%= f.text_field :name, required: true, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+        </div>
+
+        <div>
+          <%= f.label :phone, "Telefone / WhatsApp", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+          <%= f.telephone_field :phone, placeholder: "(17) 99715-4189", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <%= f.label :first_year_commission_rate, "Comissão 1º Ano (%)", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+          <%= f.number_field :first_year_commission_rate, step: "0.1", min: 0, max: 100, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm tabular-nums" %>
+        </div>
+
+        <div>
+          <%= f.label :renewal_commission_rate, "Comissão Renovação (%)", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+          <%= f.number_field :renewal_commission_rate, step: "0.1", min: 0, max: 100, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm tabular-nums" %>
+        </div>
+
+        <div>
+          <%= f.label :protection_gap_multiple, "Múltiplo Lacuna (× renda)", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+          <%= f.number_field :protection_gap_multiple, step: "1", min: 1, max: 50, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm tabular-nums" %>
+        </div>
+      </div>
+
+      <div>
+        <%= f.label :theme_preference, "Aparência preferida", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+        <%= f.select :theme_preference,
+              [["Automático (Sistema)", "system"], ["Modo Claro", "light"], ["Modo Escuro (Logo Negativo)", "dark"]],
+              {},
+              data: { action: "change->theme#setMode" },
+              class: "w-full sm:w-72 rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+      </div>
+
+      <div class="pt-2">
+        <%= f.submit "Salvar Configurações", class: "rounded-xl bg-[#323A6E] hover:bg-[#272E59] px-5 py-2.5 text-sm font-bold text-white shadow-xs transition cursor-pointer" %>
+      </div>
+    <% end %>
+  </section>
+
+  <!-- Data Export & Backup Restore -->
+  <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-6">
+    <div>
+      <h2 class="text-base font-bold text-[#323A6E] dark:text-white mb-1">Exportação e Backup de Dados</h2>
+      <p class="text-xs text-[#585858] dark:text-slate-400">
+        Exporte sua carteira em planilha CSV (compatível com Excel) ou gere/restaure um backup completo em JSON.
+      </p>
+
+      <div class="mt-4 flex flex-wrap gap-3">
+        <%= link_to "Exportar CSV para Excel",
+              portability_export_csv_path,
+              data: { turbo: false },
+              class: "inline-flex items-center rounded-xl bg-[#323A6E] hover:bg-[#272E59] px-4 py-2.5 text-xs sm:text-sm font-bold text-white transition" %>
+
+        <%= link_to "Baixar Backup JSON",
+              portability_export_json_path,
+              data: { turbo: false },
+              class: "inline-flex items-center rounded-xl border border-[#323A6E] dark:border-indigo-400 px-4 py-2.5 text-xs sm:text-sm font-bold text-[#323A6E] dark:text-indigo-300 hover:bg-[#323A6E]/5 transition" %>
+      </div>
+    </div>
+
+    <div class="pt-5 border-t border-[#DCE2F0] dark:border-[#263259]">
+      <h3 class="text-sm font-bold text-[#323A6E] dark:text-white mb-2">Importar Backup JSON</h3>
+      <%= form_with url: portability_import_json_path, method: :post, multipart: true, class: "space-y-3" do |f| %>
+        <div>
+          <%= file_field_tag :backup_file, accept: "application/json,.json", required: true, class: "block w-full text-xs text-[#585858] dark:text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-[#F26B35]/15 file:px-3 file:py-2 file:text-xs file:font-bold file:text-[#F26B35] hover:file:bg-[#F26B35]/25" %>
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-xs text-[#585858] dark:text-slate-300">
+          <%= check_box_tag :replace_existing, "1", false, class: "rounded border-slate-300" %>
+          <span>Substituir apólices atuais pelo conteúdo do backup (restauração limpa)</span>
+        </label>
+
+        <div>
+          <%= f.submit "Importar Backup", class: "rounded-xl bg-[#F26B35] hover:bg-[#DC5A25] px-4 py-2.5 text-xs sm:text-sm font-bold text-white cursor-pointer transition" %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+</div>

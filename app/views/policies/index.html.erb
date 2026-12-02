@@ -1,0 +1,105 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white">Apólices de Vida Individual</h1>
+      <p class="text-sm text-[#585858] dark:text-slate-400">
+        Gerencie segurados, vigências, beneficiários, coberturas, parcelas e saúde individual.
+      </p>
+    </div>
+
+    <%= link_to "+ Nova Apólice", new_policy_path, class: "inline-flex items-center self-start rounded-xl bg-[#F26B35] hover:bg-[#DC5A25] px-4 py-2.5 text-sm font-bold text-white shadow-xs transition" %>
+  </div>
+
+  <!-- Search & Filter Bar -->
+  <%= form_with url: policies_path, method: :get, data: { turbo_frame: "policies_list" }, class: "grid grid-cols-1 sm:grid-cols-4 gap-3 rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-4 shadow-xs" do |f| %>
+    <div class="sm:col-span-2">
+      <%= f.search_field :q, value: params[:q], placeholder: "Buscar por segurado, apólice, produto ou seguradora...", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3.5 py-2 text-sm" %>
+    </div>
+
+    <div>
+      <%= f.select :status,
+            options_for_select([["Todos os status", ""]] + Policy::STATUS_LABELS.map { |k, v| [v, k] }, params[:status]),
+            {},
+            onchange: "this.form.requestSubmit()",
+            class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2 text-sm" %>
+    </div>
+
+    <div class="flex gap-2">
+      <%= f.select :insurer,
+            options_for_select([["Todas as seguradoras", ""]] + @insurers.map { |i| [i, i] }, params[:insurer]),
+            {},
+            onchange: "this.form.requestSubmit()",
+            class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2 text-sm" %>
+      <%= f.submit "Filtrar", class: "rounded-xl bg-[#323A6E] px-3.5 py-2 text-xs font-bold text-white cursor-pointer" %>
+    </div>
+  <% end %>
+
+  <%= turbo_frame_tag "policies_list" do %>
+    <% if @policies.empty? %>
+      <div class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-12 text-center">
+        <%= render "shared/brand_logo", variant: :shield, css_class: "h-12 w-auto mx-auto mb-3 opacity-80" %>
+        <h2 class="text-lg font-bold text-[#323A6E] dark:text-white">Nenhuma apólice encontrada</h2>
+        <p class="mt-1 text-sm text-[#585858] dark:text-slate-400">Ajuste os filtros ou cadastre uma nova apólice na carteira.</p>
+      </div>
+    <% else %>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <% @policies.each do |policy| %>
+          <article class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-5 shadow-xs hover:border-[#323A6E]/40 transition flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <%= link_to policy_path(policy), data: { turbo_frame: "_top" }, class: "text-base font-bold text-[#323A6E] dark:text-white hover:underline" do %>
+                    <%= policy.client.name %>
+                  <% end %>
+                  <p class="text-xs text-[#585858] dark:text-slate-400">
+                    <%= policy.insurer %> • <%= policy.product_name %>
+                    <% if policy.policy_number.present? %>
+                      • <span class="tabular-nums">#<%= policy.policy_number %></span>
+                    <% end %>
+                  </p>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="rounded-full px-2.5 py-0.5 text-xs font-bold <%= status_badge_classes(policy.status) %>">
+                    <%= policy.status_label %>
+                  </span>
+                  <span class="rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ring-inset tabular-nums <%= health_score_classes(policy.health_score) %>" title="Nota de saúde da apólice">
+                    <%= policy.health_score %>/100
+                  </span>
+                </div>
+              </div>
+
+              <div class="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] p-3 text-xs tabular-nums">
+                <div>
+                  <span class="block text-[#585858] dark:text-slate-400">Capital</span>
+                  <strong class="text-slate-900 dark:text-white"><%= format_cents_compact(policy.coverage_amount_cents) %></strong>
+                </div>
+                <div>
+                  <span class="block text-[#585858] dark:text-slate-400">Parcela (<%= policy.frequency_label %>)</span>
+                  <strong class="text-slate-900 dark:text-white"><%= format_cents(policy.installment_amount_cents) %></strong>
+                </div>
+                <div>
+                  <span class="block text-[#585858] dark:text-slate-400">Fim Vigência</span>
+                  <strong class="text-slate-900 dark:text-white"><%= policy.effective_until ? I18n.l(policy.effective_until) : "Proposta" %></strong>
+                </div>
+              </div>
+
+              <% unless policy.beneficiaries_consistent? %>
+                <p class="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-800 dark:text-amber-300">
+                  ⚠ Beneficiários somam <%= format_pct(policy.beneficiaries_percentage_sum) %> (ideal: 100%)
+                </p>
+              <% end %>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-[#DCE2F0] dark:border-[#263259] text-xs">
+              <span class="text-[#585858] dark:text-slate-400">
+                <%= policy.coverages.size %> cobertura(s) • <%= policy.installments.count(&:paid?) %>/<%= policy.installments.size %> parcelas pagas
+              </span>
+              <%= link_to "Acompanhar →", policy_path(policy), data: { turbo_frame: "_top" }, class: "font-bold text-[#F26B35] hover:underline" %>
+            </div>
+          </article>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</div>
