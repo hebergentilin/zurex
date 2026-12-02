@@ -1,0 +1,2 @@
+# Intentionally empty: tests create their own client_activities.
+# The file exists so fixture loading clears this table (e.g. rows left by `db:seed:replant` in bin/ci).
