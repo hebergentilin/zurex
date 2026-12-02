@@ -130,8 +130,8 @@ class ZurexFlowsTest < ApplicationSystemTestCase
     assert_no_selector "#app_mobile_drawer a", text: "Radar de Ações"
     page.driver.browser.manage.window.resize_to(1400, 900)
 
-    # Check Configurações & RBAC
-    within("#app_sidebar") { click_link "Configurações & RBAC" }
+    # Check Configurações
+    within("#app_sidebar") { click_link "Configurações" }
     assert_text "Tabela de Comissão e Parâmetros"
     fill_in "Comissão 1º Ano (%)", with: "55"
     click_button "Salvar Configurações"

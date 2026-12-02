@@ -22,8 +22,8 @@
       title: "Estratégia & Sistema",
       items: [
         { label: "Lacuna de Proteção", path: protection_gap_path, tab: :protection, permission: "protection_gaps.view", icon: :protection },
-        { label: current_user.can?("users.manage") ? "Configurações & RBAC" : "Configurações",
-          path: settings_path, tab: :settings, permission: "settings.manage", icon: :settings }
+        { label: "Usuários", path: admin_users_path, tab: :users, permission: "users.manage", icon: :users },
+        { label: "Configurações", path: settings_path, tab: :settings, permission: "settings.manage", icon: :settings }
       ]
     }
   ]
@@ -72,18 +72,20 @@
   <!-- User Profile & Sync Footer Card -->
   <div class="rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] p-3 lg:sidebar-collapsed:p-0 lg:sidebar-collapsed:border-0 lg:sidebar-collapsed:bg-transparent">
     <div class="flex items-center justify-between gap-2.5 lg:sidebar-collapsed:flex-col lg:sidebar-collapsed:justify-center">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#323A6E] text-xs font-bold text-white" title="<%= current_user.name %> • <%= current_user.role.name %>">
+      <%= link_to profile_path, id: "sidebar_profile_link", title: "Meu perfil — #{current_user.name} • #{current_user.role.name}",
+            aria: { current: ("page" if nav_tab_active?(:profile)) },
+            class: "group flex items-center gap-2.5 min-w-0 rounded-lg -m-1 p-1 hover:bg-white dark:hover:bg-white/5 transition #{'ring-1 ring-[#323A6E]/30 dark:ring-white/20' if nav_tab_active?(:profile)}" do %>
+        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#323A6E] text-xs font-bold text-white">
           <%= user_initials(current_user.name) %>
         </div>
         <div class="min-w-0 lg:sidebar-collapsed:hidden">
-          <p class="text-xs font-bold text-slate-900 dark:text-white truncate"><%= current_user.name %></p>
+          <p class="text-xs font-bold text-slate-900 dark:text-white truncate group-hover:underline"><%= current_user.name %></p>
           <p class="text-[11px] text-[#585858] dark:text-slate-400 flex items-center gap-1 truncate">
             <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"></span>
-            <span class="truncate"><%= current_user.role.name %> • Sincronizado</span>
+            <span class="truncate">Meu perfil</span>
           </p>
         </div>
-      </div>
+      <% end %>
 
       <div class="shrink-0">
         <%= button_to session_path, method: :delete, title: "Sair da conta", class: "inline-flex items-center justify-center rounded-lg px-2 py-1 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer lg:sidebar-collapsed:p-2" do %>

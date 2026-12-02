@@ -8,7 +8,7 @@ class NavigationAndListingViewsTest < ActionDispatch::IntegrationTest
 
     within_sidebar do
       %w[Painel\ Executivo Radar\ de\ Ações Clientes\ &\ Follow-ups Apólices Kanban\ Aniversários
-         Lacuna\ de\ Proteção Configurações\ &\ RBAC].each do |label|
+         Lacuna\ de\ Proteção Usuários Configurações].each do |label|
         assert_select "a[title=?]", label
       end
       assert_select "a[aria-current=page][title=?]", "Apólices"
@@ -16,15 +16,26 @@ class NavigationAndListingViewsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "broker sidebar labels settings without RBAC since brokers cannot manage users" do
+  test "broker sidebar has settings but no user management since brokers cannot manage users" do
     sign_in_as users(:two)
     get policies_path
     assert_response :success
 
     within_sidebar do
       assert_select "a[title=?]", "Configurações"
-      assert_select "a[title=?]", "Configurações & RBAC", count: 0
+      assert_select "a[title=?]", "Usuários", count: 0
     end
+  end
+
+  test "signed-in user card in the sidebar links to Meu perfil and is marked current there" do
+    sign_in_as users(:two)
+    get policies_path
+    assert_select "aside#app_sidebar a#sidebar_profile_link[href=?]", profile_path, text: /Camila Rocha/
+    assert_select "aside#app_sidebar a#sidebar_profile_link[aria-current]", count: 0
+
+    get profile_path
+    assert_select "aside#app_sidebar a#sidebar_profile_link[aria-current=page]"
+    assert_select "aside#app_sidebar a[aria-current=page]", count: 1
   end
 
   test "sidebar hides sections whose permission the role lacks and drops empty groups" do

@@ -1,0 +1,89 @@
+<%# locals: (user:) %>
+<% input_classes = "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+<% label_classes = "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+<% editing_self = user.persisted? && user == current_user %>
+
+<%= form_with model: user, url: user.persisted? ? admin_user_path(user) : admin_users_path,
+      class: "rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-6" do |f| %>
+  <% if user.errors.any? %>
+    <div class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300" role="alert">
+      <ul class="list-disc pl-4 space-y-1">
+        <% user.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <fieldset class="space-y-4">
+    <legend class="text-sm font-bold text-[#323A6E] dark:text-white">Dados pessoais</legend>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="sm:col-span-2">
+        <%= f.label :name, "Nome completo *", class: label_classes %>
+        <%= f.text_field :name, required: true, autocomplete: "off", class: input_classes %>
+      </div>
+      <div>
+        <%= f.label :email_address, "E-mail de acesso *", class: label_classes %>
+        <%= f.email_field :email_address, required: true, autocomplete: "off", placeholder: "nome@zurex.com.br", class: input_classes %>
+      </div>
+      <div>
+        <%= f.label :phone, "Telefone / WhatsApp", class: label_classes %>
+        <%= f.telephone_field :phone, placeholder: "(17) 99715-4189", class: input_classes %>
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="pt-5 border-t border-[#DCE2F0] dark:border-[#263259]">
+  <fieldset class="space-y-4">
+    <legend class="text-sm font-bold text-[#323A6E] dark:text-white">Acesso</legend>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <%= f.label :role_id, "Perfil", class: label_classes %>
+        <% if user.portal_client? %>
+          <p class="rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] px-3.5 py-2.5 text-sm"><%= user.role.name %><%= " — #{user.client_profile.name}" if user.client_profile %></p>
+        <% elsif editing_self %>
+          <p class="rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" title="Você não pode alterar o seu próprio perfil."><%= user.role.name %></p>
+        <% else %>
+          <%= f.select :role_id, @staff_roles.map { |r| [ r.name, r.id ] }, {}, class: input_classes %>
+        <% end %>
+      </div>
+      <div>
+        <%= f.label :deactivates_on, "Desativar automaticamente em", class: label_classes %>
+        <%= f.date_field :deactivates_on, class: input_classes %>
+        <p class="mt-1 text-[11px] text-[#585858] dark:text-slate-400">Opcional. O acesso deixa de funcionar a partir dessa data.</p>
+      </div>
+      <% unless editing_self %>
+        <label class="sm:col-span-2 inline-flex items-center gap-2 text-sm font-medium text-slate-900 dark:text-white">
+          <%= f.check_box :active %>
+          <span>Acesso ativo</span>
+        </label>
+      <% end %>
+    </div>
+  </fieldset>
+  </div>
+
+  <div class="pt-5 border-t border-[#DCE2F0] dark:border-[#263259]">
+  <fieldset class="space-y-4">
+    <legend class="text-sm font-bold text-[#323A6E] dark:text-white"><%= user.persisted? ? "Redefinir senha" : "Senha inicial" %></legend>
+    <% if user.persisted? %>
+      <p class="text-xs text-[#585858] dark:text-slate-400">Deixe em branco para manter a senha atual. Ao redefinir, as sessões abertas desse usuário são encerradas.</p>
+    <% end %>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <%= f.label :password, user.persisted? ? "Nova senha" : "Senha *", class: label_classes %>
+        <%= f.password_field :password, required: user.new_record?, minlength: User::MINIMUM_PASSWORD_LENGTH, autocomplete: "new-password", class: input_classes %>
+      </div>
+      <div>
+        <%= f.label :password_confirmation, "Confirme a senha", class: label_classes %>
+        <%= f.password_field :password_confirmation, required: user.new_record?, minlength: User::MINIMUM_PASSWORD_LENGTH, autocomplete: "new-password", class: input_classes %>
+      </div>
+    </div>
+  </fieldset>
+  </div>
+
+  <div class="flex items-center justify-end gap-3 pt-2">
+    <%= link_to "Cancelar", admin_users_path, class: "rounded-xl px-4 py-2.5 text-sm font-bold text-[#585858] dark:text-slate-300 hover:bg-[#F3F5FB] dark:hover:bg-white/5" %>
+    <%= f.submit user.persisted? ? "Salvar alterações" : "Cadastrar usuário",
+          class: "rounded-xl bg-[#323A6E] hover:bg-[#272E59] px-5 py-2.5 text-sm font-bold text-white shadow-xs transition cursor-pointer" %>
+  </div>
+<% end %>

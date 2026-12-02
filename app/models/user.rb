@@ -1,5 +1,6 @@
 class User < ApplicationRecord
   THEMES = %w[system light dark].freeze
+  MINIMUM_PASSWORD_LENGTH = 6
 
   has_secure_password
 
@@ -26,6 +27,7 @@ class User < ApplicationRecord
   validates :renewal_commission_rate, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }
   validates :protection_gap_multiple, numericality: { greater_than_or_equal_to: 1, less_than_or_equal_to: 50 }
   validates :theme_preference, inclusion: { in: THEMES }
+  validates :password, length: { minimum: MINIMUM_PASSWORD_LENGTH }, allow_nil: true
 
   def role_key
     role&.key.to_s
@@ -61,6 +63,21 @@ class User < ApplicationRecord
     return "Ativo até #{I18n.l(deactivates_on - 1.day)}" if deactivates_on.present?
 
     "Ativo"
+  end
+
+  # Business records that would be destroyed with this user (associations cascade). A user with any of them
+  # must be deactivated instead of deleted, so real portfolio data is never lost by removing a login.
+  def deletion_blockers
+    {
+      "cliente(s)" => clients.count,
+      "apólice(s)" => policies.count,
+      "nota(s) de apólice" => policy_notes.count,
+      "atividade(s) de follow-up" => client_activities.count
+    }.filter_map { |label, count| "#{count} #{label}" if count.positive? }
+  end
+
+  def deletable?
+    deletion_blockers.empty?
   end
 
   def can?(permission_key, reference_date: Date.current)

@@ -40,7 +40,11 @@ module ApplicationHelper
     elsif nav_tab_active?(:protection)
       "Lacuna de Proteção"
     elsif nav_tab_active?(:settings)
-      "Configurações & Acessos"
+      "Configurações"
+    elsif nav_tab_active?(:users)
+      "Usuários"
+    elsif nav_tab_active?(:profile)
+      "Meu perfil"
     else
       "Zurex Vida"
     end
@@ -54,7 +58,9 @@ module ApplicationHelper
     when :kanban then controller_name == "anniversary_kanban"
     when :radar then controller_name == "radar"
     when :protection then controller_name == "protection_gaps"
-    when :settings then controller_name.in?(%w[settings users])
+    when :settings then controller_name == "settings"
+    when :users then controller_path == "admin/users"
+    when :profile then controller_name == "profiles"
     else false
     end
   end

@@ -1,65 +1,96 @@
 module Admin
+  # User management (admin only: users.manage). Team members (admin/broker) are created here; portal client
+  # logins are created from the client's record, but can be edited, deactivated or deleted here too.
   class UsersController < ApplicationController
     before_action -> { require_permission!("users.manage") }
+    before_action :set_user, only: %i[edit update destroy]
+    before_action :load_staff_roles, only: %i[new create edit update]
+
+    def index
+      @roles = Role.includes(:permissions).order(:id)
+      @users = User.includes(:role, :client_profile).order(:name)
+    end
+
+    def new
+      @user = User.new(role: Role.find_by(key: "broker"), active: true)
+    end
 
     def create
-      role = Role.find_by!(key: user_create_params[:role_key])
-      if role.key == "client"
-        redirect_to settings_path, alert: "Logins de clientes devem ser criados pela ficha do cliente."
-        return
-      end
+      @user = User.new(user_params.except(:role_id))
+      @user.role = staff_role_from_params || @staff_roles.find { |r| r.key == "broker" }
+      @user.active = true if user_params[:active].nil?
 
-      user = User.new(
-        name: user_create_params[:name],
-        email_address: user_create_params[:email_address],
-        phone: user_create_params[:phone],
-        password: user_create_params[:password],
-        password_confirmation: user_create_params[:password],
-        role: role,
-        active: true,
-        deactivates_on: user_create_params[:deactivates_on].presence
-      )
-
-      if user.save
-        redirect_to settings_path, notice: "Usuário #{user.name} (#{role.name}) criado com sucesso!"
+      if @user.password.blank?
+        @user.errors.add(:password, "precisa ser informada")
+        render :new, status: :unprocessable_entity
+      elsif @user.save
+        redirect_to admin_users_path, notice: "Usuário #{@user.name} (#{@user.role.name}) criado."
       else
-        redirect_to settings_path, alert: user.errors.full_messages.to_sentence
+        render :new, status: :unprocessable_entity
       end
     end
 
+    def edit
+    end
+
     def update
-      target = User.find(params[:id])
-      attrs = {
-        active: ActiveModel::Type::Boolean.new.cast(user_update_params[:active]),
-        deactivates_on: user_update_params[:deactivates_on].presence
-      }
+      attrs = user_params.except(:role_id)
+      attrs = attrs.except(:password, :password_confirmation) if attrs[:password].blank?
+      new_role = staff_role_from_params unless @user.portal_client?
+      password_changed = attrs.key?(:password)
 
-      if user_update_params[:role_id].present? && !target.portal_client?
-        new_role = Role.find(user_update_params[:role_id])
-        attrs[:role] = new_role unless new_role.key == "client"
+      if @user == current_user
+        if attrs.key?(:active) && !ActiveModel::Type::Boolean.new.cast(attrs[:active])
+          return redirect_to(edit_admin_user_path(@user), alert: "Você não pode desativar sua própria conta.")
+        end
+        if new_role && new_role != @user.role
+          return redirect_to(edit_admin_user_path(@user), alert: "Você não pode alterar o seu próprio perfil de acesso.")
+        end
       end
 
-      if target == current_user && !attrs[:active]
-        redirect_to settings_path, alert: "Você não pode desativar sua própria conta administrativa."
-        return
-      end
+      @user.assign_attributes(attrs)
+      @user.role = new_role if new_role
 
-      if target.update(attrs)
-        target.sessions.destroy_all unless target.access_currently_valid?
-        redirect_to settings_path, notice: "Acesso de #{target.name} atualizado."
+      if @user.save
+        if !@user.access_currently_valid? || (password_changed && @user != current_user)
+          @user.sessions.destroy_all
+        end
+        redirect_to admin_users_path, notice: "Usuário #{@user.name} atualizado."
       else
-        redirect_to settings_path, alert: target.errors.full_messages.to_sentence
+        render :edit, status: :unprocessable_entity
+      end
+    end
+
+    def destroy
+      if @user == current_user
+        redirect_to admin_users_path, alert: "Você não pode remover a sua própria conta."
+      elsif (blockers = @user.deletion_blockers).any?
+        redirect_to admin_users_path,
+          alert: "#{@user.name} não pode ser removido(a) porque possui #{blockers.to_sentence}. Desative o acesso para preservar esses dados."
+      else
+        @user.destroy!
+        redirect_to admin_users_path, notice: "Usuário #{@user.name} removido."
       end
     end
 
     private
 
-    def user_create_params
-      params.require(:user).permit(:name, :email_address, :phone, :password, :role_key, :deactivates_on)
+    def set_user
+      @user = User.find(params[:id])
     end
 
-    def user_update_params
-      params.require(:user).permit(:role_id, :active, :deactivates_on)
+    def load_staff_roles
+      @staff_roles = Role.where.not(key: "client").order(:id)
+    end
+
+    # Only team roles can be assigned here: a portal client login always belongs to a client record.
+    def staff_role_from_params
+      @staff_roles.find_by(id: user_params[:role_id]) if user_params[:role_id].present?
+    end
+
+    def user_params
+      params.require(:user).permit(:name, :email_address, :phone, :role_id, :active, :deactivates_on,
+        :password, :password_confirmation)
     end
   end
 end

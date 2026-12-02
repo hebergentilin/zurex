@@ -46,13 +46,21 @@ Rails.application.routes.draw do
 
   resource :settings, only: %i[show update], controller: "settings"
 
+  # "Meu perfil": the signed-in user's own data and password (staff; portal clients use portal/profile).
+  resource :profile, only: %i[show update] do
+    patch :password, action: :update_password
+  end
+
   namespace :admin do
-    resources :users, only: %i[create update]
+    resources :users, except: :show
   end
 
   namespace :portal do
     root "policies#index"
     resources :policies, only: %i[index show]
+    resource :profile, only: :show do
+      patch :password, action: :update_password
+    end
   end
 
   namespace :portability do

@@ -1,0 +1,31 @@
+<% content_for :title, "Meu perfil" %>
+
+<div class="space-y-6">
+  <div>
+    <%= link_to "← Voltar para Minhas Apólices", portal_root_path, class: "text-xs font-bold text-[#585858] dark:text-slate-400 hover:underline" %>
+    <h1 class="mt-1 text-2xl font-bold text-[#323A6E] dark:text-white">Meu perfil</h1>
+  </div>
+
+  <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs">
+    <h2 class="text-base font-bold text-[#323A6E] dark:text-white mb-3">Dados de acesso</h2>
+    <dl class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+      <div>
+        <dt class="text-xs font-bold text-[#585858] dark:text-slate-400">Nome</dt>
+        <dd class="text-slate-900 dark:text-white"><%= current_user.name %></dd>
+      </div>
+      <div>
+        <dt class="text-xs font-bold text-[#585858] dark:text-slate-400">E-mail de acesso</dt>
+        <dd class="text-slate-900 dark:text-white break-all"><%= current_user.email_address %></dd>
+      </div>
+      <div>
+        <dt class="text-xs font-bold text-[#585858] dark:text-slate-400">Situação</dt>
+        <dd class="text-slate-900 dark:text-white"><%= current_user.access_status_label %></dd>
+      </div>
+    </dl>
+    <p class="mt-4 text-xs text-[#585858] dark:text-slate-400">
+      Para corrigir nome, e-mail ou telefone, fale com <%= assigned_broker&.name || "seu corretor" %>.
+    </p>
+  </section>
+
+  <%= render "shared/password_change_form", url: password_portal_profile_path, errors: @password_errors || [] %>
+</div>

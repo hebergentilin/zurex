@@ -13,7 +13,6 @@ class SettingsAndPortabilityControllerTest < ActionDispatch::IntegrationTest
 
     patch settings_path, params: {
       user: {
-        name: "Gilbert Souza Zurex",
         first_year_commission_rate: "60.0",
         renewal_commission_rate: "8.5",
         protection_gap_multiple: "12",

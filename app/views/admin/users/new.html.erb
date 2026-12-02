@@ -1,0 +1,10 @@
+<% content_for :title, "Novo usuário" %>
+
+<div class="max-w-3xl mx-auto space-y-6">
+  <div>
+    <%= link_to "← Voltar para Usuários", admin_users_path, class: "text-xs font-bold text-[#585858] dark:text-slate-400 hover:underline" %>
+    <h1 class="mt-1 text-2xl font-bold text-[#323A6E] dark:text-white">Novo usuário da equipe</h1>
+    <p class="text-sm text-[#585858] dark:text-slate-400">Logins do Portal do Cliente são criados pela ficha do cliente.</p>
+  </div>
+  <%= render "form", user: @user %>
+</div>

@@ -1,0 +1,96 @@
+<% content_for :title, "Usuários" %>
+
+<div class="max-w-5xl mx-auto space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white">Usuários</h1>
+      <p class="text-sm text-[#585858] dark:text-slate-400">
+        Equipe e acessos do Portal do Cliente: cadastre, edite, desative ou remova logins.
+      </p>
+    </div>
+    <%= link_to "+ Novo usuário", new_admin_user_path,
+          class: "inline-flex items-center justify-center rounded-xl bg-[#F26B35] hover:bg-[#DC5A25] px-4 py-2.5 text-sm font-bold text-white shadow-xs transition" %>
+  </div>
+
+  <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] shadow-xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="bg-[#F3F5FB] dark:bg-[#0D1224] text-left text-[11px] font-bold uppercase tracking-wider text-[#585858] dark:text-slate-400">
+          <tr>
+            <th scope="col" class="px-4 py-3">Usuário</th>
+            <th scope="col" class="px-4 py-3">Perfil</th>
+            <th scope="col" class="px-4 py-3">Status</th>
+            <th scope="col" class="px-4 py-3 text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#DCE2F0] dark:divide-[#263259]">
+          <% @users.each do |user| %>
+            <% blockers = user.deletion_blockers %>
+            <tr id="<%= dom_id(user) %>" class="align-middle">
+              <td class="px-4 py-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#323A6E] text-xs font-bold text-white"><%= user_initials(user.name) %></div>
+                  <div class="min-w-0">
+                    <p class="font-bold text-slate-900 dark:text-white truncate">
+                      <%= user.name %><%= tag.span(" (você)", class: "font-normal text-[#585858] dark:text-slate-400") if user == current_user %>
+                    </p>
+                    <p class="text-xs text-[#585858] dark:text-slate-400 truncate">
+                      <%= user.email_address %><%= " • Cliente: #{user.client_profile.name}" if user.client_profile %>
+                    </p>
+                  </div>
+                </div>
+              </td>
+              <td class="px-4 py-3">
+                <span class="rounded-md bg-[#323A6E]/10 dark:bg-white/10 px-2 py-0.5 text-[11px] font-bold text-[#323A6E] dark:text-indigo-200 whitespace-nowrap"><%= user.role.name %></span>
+              </td>
+              <td class="px-4 py-3">
+                <span class="rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap <%= user.access_currently_valid? ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' %>">
+                  <%= user.access_status_label %>
+                </span>
+              </td>
+              <td class="px-4 py-3">
+                <div class="flex items-center justify-end gap-2">
+                  <%= link_to "Editar", edit_admin_user_path(user),
+                        class: "rounded-lg border border-[#DCE2F0] dark:border-[#263259] px-2.5 py-1 text-xs font-bold text-[#323A6E] dark:text-indigo-200 hover:bg-[#F3F5FB] dark:hover:bg-white/5" %>
+                  <% if user == current_user %>
+                    <span class="rounded-lg px-2.5 py-1 text-xs font-bold text-slate-400 cursor-not-allowed" title="Você não pode remover a sua própria conta.">Remover</span>
+                  <% elsif blockers.any? %>
+                    <span class="rounded-lg px-2.5 py-1 text-xs font-bold text-slate-400 cursor-not-allowed"
+                          title="Possui <%= blockers.to_sentence %>. Desative o acesso para preservar esses dados.">Remover</span>
+                  <% else %>
+                    <%= button_to "Remover", admin_user_path(user), method: :delete,
+                          form: { data: { turbo_confirm: "Remover definitivamente o login de #{user.name} (#{user.email_address})? Esta ação não pode ser desfeita." } },
+                          class: "rounded-lg px-2.5 py-1 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer" %>
+                  <% end %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="text-xs text-[#585858] dark:text-slate-400">
+    Só é possível remover usuários sem carteira nem histórico (clientes, apólices, notas e follow-ups).
+    Para os demais, desative o acesso: o login deixa de funcionar e os dados continuam preservados.
+  </p>
+
+  <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-4">
+    <div>
+      <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Perfis de acesso</h2>
+      <p class="text-xs text-[#585858] dark:text-slate-400">Permissões de cada perfil, definidas pelo sistema.</p>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <% @roles.each do |role| %>
+        <div class="rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] p-3.5 text-xs space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <strong class="text-sm text-[#323A6E] dark:text-white"><%= role.name %></strong>
+            <span class="rounded-full bg-white dark:bg-[#161E38] px-2 py-0.5 text-[11px] font-bold tabular-nums"><%= role.permissions.size %> perm.</span>
+          </div>
+          <p class="text-[11px] text-[#585858] dark:text-slate-400"><%= role.description %></p>
+        </div>
+      <% end %>
+    </div>
+  </section>
+</div>

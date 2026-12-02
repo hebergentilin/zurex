@@ -67,27 +67,26 @@ class PortalAndRbacControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to root_path
 
-    # Admin can view RBAC section and create/update users
+    # Admin manages users from the Usuários screen
     sign_in_as users(:one)
-    get settings_path
+    get admin_users_path
     assert_response :success
-    assert_match "Administração RBAC", response.body
 
     assert_difference("User.count", 1) do
       post admin_users_path, params: {
-        user: { name: "Lucas Corretor", email_address: "lucas@zurex.com.br", password: "password123", role_key: "broker" }
+        user: { name: "Lucas Corretor", email_address: "lucas@zurex.com.br", password: "password123", role_id: roles(:broker).id }
       }
     end
-    assert_redirected_to settings_path
+    assert_redirected_to admin_users_path
 
     # Admin cannot self-deactivate
     patch admin_user_path(users(:one)), params: { user: { active: "0" } }
-    assert_redirected_to settings_path
+    assert_redirected_to edit_admin_user_path(users(:one))
     assert users(:one).reload.active?
 
     # Admin can set deactivates_on for another user
     patch admin_user_path(users(:two)), params: { user: { active: "1", deactivates_on: (Date.current + 30.days).iso8601 } }
-    assert_redirected_to settings_path
+    assert_redirected_to admin_users_path
     assert_equal Date.current + 30.days, users(:two).reload.deactivates_on
   end
 

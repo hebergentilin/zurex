@@ -1,0 +1,10 @@
+<% content_for :title, "Editar #{@user.name}" %>
+
+<div class="max-w-3xl mx-auto space-y-6">
+  <div>
+    <%= link_to "← Voltar para Usuários", admin_users_path, class: "text-xs font-bold text-[#585858] dark:text-slate-400 hover:underline" %>
+    <h1 class="mt-1 text-2xl font-bold text-[#323A6E] dark:text-white">Editar usuário</h1>
+    <p class="text-sm text-[#585858] dark:text-slate-400"><%= @user.email_address %> • <%= @user.access_status_label %></p>
+  </div>
+  <%= render "form", user: @user %>
+</div>
