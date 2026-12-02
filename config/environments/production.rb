@@ -24,14 +24,14 @@ Rails.application.configure do
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :local
 
-  # SSL is terminated by kamal-proxy. Enabled once a domain is set up (APP_PROTOCOL=https in config/deploy.yml);
-  # while the app is served over plain HTTP on the server IP, forcing SSL would break every request.
+  # SSL is terminated by kamal-proxy (Let's Encrypt for APP_HOST). APP_PROTOCOL=http only makes sense when
+  # serving plain HTTP on a bare IP, where forcing SSL would break every request.
   ssl_enabled = ENV.fetch("APP_PROTOCOL", "https") == "https"
   config.assume_ssl = ssl_enabled
   config.force_ssl = ssl_enabled
 
   # Skip http-to-https redirect for the default health check endpoint.
-  # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
+  config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 
   # Log to STDOUT with the current request id as a default log tag.
   config.log_tags = [ :request_id ]
@@ -84,12 +84,9 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
-  # Enable DNS rebinding protection and other `Host` header attacks.
-  # config.hosts = [
-  #   "example.com",     # Allow requests from example.com
-  #   /.*\.example\.com/ # Allow requests from subdomains like `www.example.com`
-  # ]
-  #
-  # Skip DNS rebinding protection for the default health check endpoint.
-  # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  # Enable DNS rebinding protection and other `Host` header attacks: only the app's own host is served.
+  config.hosts = [ ENV["APP_HOST"] ] if ENV["APP_HOST"].present?
+
+  # Skip DNS rebinding protection for the default health check endpoint (kamal-proxy calls it directly).
+  config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 end

@@ -10,14 +10,12 @@ servers:
   web:
     - 45.33.70.138
 
-# No domain yet: kamal-proxy serves plain HTTP on the server IP.
-# When a domain points at 45.33.70.138, switch to:
-#   proxy:
-#     ssl: true
-#     host: vida.seudominio.com.br
-# and set APP_HOST to the domain and APP_PROTOCOL to "https" below.
+# kamal-proxy terminates HTTPS with a Let's Encrypt certificate for app.zurex.com.br.
+# Requires a DNS A record app.zurex.com.br -> 45.33.70.138 (and ports 80/443 open) before deploying,
+# otherwise the certificate request fails.
 proxy:
-  ssl: false
+  ssl: true
+  host: app.zurex.com.br
   healthcheck:
     path: /up
 
@@ -32,8 +30,8 @@ builder:
 env:
   clear:
     DB_HOST: zurex-db
-    APP_HOST: 45.33.70.138
-    APP_PROTOCOL: http
+    APP_HOST: app.zurex.com.br
+    APP_PROTOCOL: https
     # Run Solid Queue inside Puma (password e-mails + recurring access deactivation job).
     SOLID_QUEUE_IN_PUMA: true
     WEB_CONCURRENCY: 1
