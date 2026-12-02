@@ -1,6 +1,6 @@
 class PoliciesController < ApplicationController
   before_action :sync_portfolio_statuses!, only: %i[index show]
-  before_action :set_policy, only: %i[show edit update destroy]
+  before_action :set_policy, only: %i[show edit update destroy toggle_shared]
 
   def index
     scope = current_user.policies.includes(:client, :beneficiaries, :coverages, :installments)
@@ -17,6 +17,7 @@ class PoliciesController < ApplicationController
 
     @policies = scope.order(created_at: :desc)
     @insurers = current_user.policies.distinct.order(:insurer).pluck(:insurer)
+    @view_mode = listing_view_mode(:policies)
   end
 
   def show
@@ -36,7 +37,8 @@ class PoliciesController < ApplicationController
       status: "active",
       payment_frequency: "monthly",
       effective_from: Date.current,
-      effective_until: Date.current + 1.year
+      effective_until: Date.current + 1.year,
+      shared_with_client: true
     )
     @policy.beneficiaries.build(relationship: "Cônjuge", percentage: 100)
     @policy.coverages.build(name: "Morte Qualquer Causa")
@@ -79,6 +81,26 @@ class PoliciesController < ApplicationController
       ensure_nested_placeholders(@policy)
       load_existing_clients
       render :edit, status: :unprocessable_entity
+    end
+  end
+
+  def toggle_shared
+    require_permission!("policies.share")
+    return if performed?
+
+    @policy.update!(shared_with_client: !@policy.shared_with_client?)
+    state_msg = @policy.shared_with_client? ? "compartilhada no Portal do Cliente" : "ocultada do Portal do Cliente"
+    @policy.policy_notes.create!(
+      user: current_user,
+      kind: "status_change",
+      body: "Apólice #{state_msg}."
+    )
+
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: turbo_stream.replace("policy_header_summary", partial: "policies/header_summary", locals: { policy: @policy })
+      end
+      format.html { redirect_back fallback_location: policy_path(@policy), notice: "Apólice #{state_msg}." }
     end
   end
 
@@ -132,6 +154,7 @@ class PoliciesController < ApplicationController
       :payment_frequency,
       :is_renewal,
       :commission_rate_override,
+      :shared_with_client,
       client_attributes: %i[id name document_number birth_date phone email annual_income notes],
       beneficiaries_attributes: %i[id name relationship percentage _destroy],
       coverages_attributes: %i[id name insured_amount notes _destroy]

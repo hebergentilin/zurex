@@ -1,0 +1,98 @@
+<%
+  nav_groups = [
+    {
+      title: "Visão Geral",
+      items: [
+        { label: "Painel Executivo", path: root_path, tab: :dashboard, permission: "dashboard.view", icon: :dashboard },
+        { label: "Radar de Ações", path: radar_path, tab: :radar, permission: "radar.view", icon: :radar,
+          badge: radar_alert_count, badge_classes: "bg-[#F26B35] text-white", dot_classes: "bg-[#F26B35]" }
+      ]
+    },
+    {
+      title: "Carteira",
+      items: [
+        { label: "Clientes & Follow-ups", path: clients_path, tab: :clients, permission: "clients.manage", icon: :clients,
+          badge: pending_followups_count, badge_title: "Follow-ups para hoje ou atrasados",
+          badge_classes: "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300", dot_classes: "bg-amber-400" },
+        { label: "Apólices", path: policies_path, tab: :policies, permission: "policies.manage", icon: :policies },
+        { label: "Kanban Aniversários", path: anniversary_kanban_path, tab: :kanban, permission: "kanban.manage", icon: :kanban }
+      ]
+    },
+    {
+      title: "Estratégia & Sistema",
+      items: [
+        { label: "Lacuna de Proteção", path: protection_gap_path, tab: :protection, permission: "protection_gaps.view", icon: :protection },
+        { label: current_user.can?("users.manage") ? "Configurações & RBAC" : "Configurações",
+          path: settings_path, tab: :settings, permission: "settings.manage", icon: :settings }
+      ]
+    }
+  ]
+%>
+<div class="flex flex-col justify-between gap-6 min-h-full p-4">
+  <div class="space-y-5">
+    <!-- Brand Header -->
+    <div class="flex items-center justify-between px-2 pb-4 border-b border-[#DCE2F0] dark:border-[#263259] lg:sidebar-collapsed:px-0">
+      <%= link_to root_path, class: "flex items-center justify-between w-full gap-2", aria: { label: "Zurex Vida Início" } do %>
+        <div class="flex items-center justify-between w-full lg:sidebar-collapsed:hidden">
+          <%= render "shared/brand_logo", variant: :primary, css_class: "h-8 w-auto" %>
+          <span class="inline-flex items-center rounded-md bg-[#F26B35]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F26B35]">
+            Vida
+          </span>
+        </div>
+        <div class="hidden w-full items-center justify-center lg:sidebar-collapsed:flex">
+          <%= render "shared/brand_logo", variant: :shield, css_class: "h-8 w-auto" %>
+        </div>
+      <% end %>
+    </div>
+
+    <!-- Grouped Navigation (only what the current role is allowed to use) -->
+    <nav class="space-y-4" aria-label="Navegação principal">
+      <% nav_groups.each do |group| %>
+        <% items = group[:items].select { |item| current_user.can?(item[:permission]) } %>
+        <% next if items.empty? %>
+
+        <div class="space-y-1">
+          <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500 lg:sidebar-collapsed:hidden">
+            <%= group[:title] %>
+          </p>
+          <div class="hidden lg:sidebar-collapsed:block mx-2 mb-2 border-t border-[#DCE2F0] dark:border-[#263259]" aria-hidden="true"></div>
+
+          <% items.each do |item| %>
+            <%= sidebar_link item[:label], item[:path], tab: item[:tab],
+                  badge: item[:badge], badge_classes: item[:badge_classes],
+                  dot_classes: item[:dot_classes], badge_title: item[:badge_title] do %>
+              <%= render "shared/sidebar_icon", name: item[:icon] %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </nav>
+  </div>
+
+  <!-- User Profile & Sync Footer Card -->
+  <div class="rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] p-3 lg:sidebar-collapsed:p-0 lg:sidebar-collapsed:border-0 lg:sidebar-collapsed:bg-transparent">
+    <div class="flex items-center justify-between gap-2.5 lg:sidebar-collapsed:flex-col lg:sidebar-collapsed:justify-center">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#323A6E] text-xs font-bold text-white" title="<%= current_user.name %> • <%= current_user.role.name %>">
+          <%= user_initials(current_user.name) %>
+        </div>
+        <div class="min-w-0 lg:sidebar-collapsed:hidden">
+          <p class="text-xs font-bold text-slate-900 dark:text-white truncate"><%= current_user.name %></p>
+          <p class="text-[11px] text-[#585858] dark:text-slate-400 flex items-center gap-1 truncate">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+            <span class="truncate"><%= current_user.role.name %> • Sincronizado</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="shrink-0">
+        <%= button_to session_path, method: :delete, title: "Sair da conta", class: "inline-flex items-center justify-center rounded-lg px-2 py-1 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer lg:sidebar-collapsed:p-2" do %>
+          <svg class="hidden lg:sidebar-collapsed:block h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke-width="1.9" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/>
+          </svg>
+          <span class="lg:sidebar-collapsed:sr-only">Sair</span>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

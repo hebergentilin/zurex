@@ -1,0 +1,99 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white">Clientes e Acesso ao Portal</h1>
+      <p class="text-sm text-[#585858] dark:text-slate-400">
+        Cadastre clientes manualmente, envie links compartilháveis de auto-cadastro, gerencie validade do Portal e acompanhe follow-ups.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <%= link_to "+ Novo Cliente Manual", new_client_path, class: "inline-flex items-center rounded-xl bg-[#F26B35] hover:bg-[#DC5A25] px-4 py-2.5 text-sm font-bold text-white shadow-xs transition" %>
+    </div>
+  </div>
+
+  <!-- Shareable Self-Signup Links Panel -->
+  <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-5 shadow-xs space-y-4">
+    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+      <div>
+        <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Link Compartilhável de Auto-Cadastro</h2>
+        <p class="text-xs text-[#585858] dark:text-slate-400">
+          Gere um link para o próprio cliente preencher seus dados e criar seu acesso ao Portal do Cliente.
+        </p>
+      </div>
+
+      <%= form_with scope: :client_registration_link, url: client_registration_links_path, class: "flex flex-wrap items-end gap-2" do |f| %>
+        <div>
+          <label class="block text-[11px] font-bold text-[#585858] dark:text-slate-300 mb-1">Identificação</label>
+          <%= f.text_field :label, placeholder: "Ex.: Campanha Médicos", class: "rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2 text-xs" %>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-[#585858] dark:text-slate-300 mb-1">Validade do link</label>
+          <%= f.select :expires_in_days, [["7 dias", 7], ["15 dias", 15], ["30 dias", 30]], {}, class: "rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2 text-xs" %>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-[#585858] dark:text-slate-300 mb-1">Desativar portal em</label>
+          <%= f.date_field :portal_access_deactivates_on, class: "rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2 text-xs" %>
+        </div>
+        <%= f.submit "Gerar Link Compartilhável", class: "rounded-xl bg-[#323A6E] hover:bg-[#272E59] px-3.5 py-2 text-xs font-bold text-white cursor-pointer" %>
+      <% end %>
+    </div>
+
+    <% if @self_signup_links.any? %>
+      <div class="divide-y divide-[#DCE2F0] dark:divide-[#263259] border-t border-[#DCE2F0] dark:border-[#263259] pt-3">
+        <% @self_signup_links.each do |link| %>
+          <% full_url = public_client_onboarding_url(link.token) %>
+          <div class="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs" data-controller="clipboard" data-clipboard-text-value="<%= full_url %>">
+            <div class="space-y-0.5 min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-800 dark:text-white"><%= link.label.presence || "Link de auto-cadastro" %></span>
+                <span class="rounded-full px-2 py-0.5 text-[11px] font-bold <%= link.usable? ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800' %>">
+                  <%= link.status_label %>
+                </span>
+                <span class="text-[#585858] dark:text-slate-400 tabular-nums">Usos: <%= link.uses_count %> • Expira em <%= I18n.l(link.expires_at, format: :short) %></span>
+              </div>
+              <p class="text-[11px] text-[#585858] dark:text-slate-400 truncate font-mono"><%= full_url %></p>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <% if link.usable? %>
+                <button type="button" data-action="clipboard#copy" class="rounded-lg border border-[#DCE2F0] dark:border-[#263259] px-2.5 py-1.5 font-bold text-[#323A6E] dark:text-indigo-300 hover:bg-slate-50 cursor-pointer">
+                  <span data-clipboard-target="label">Copiar Link</span>
+                </button>
+                <a href="https://wa.me/?text=<%= ERB::Util.url_encode("Olá! Segue seu link seguro da Zurex Seguros para preencher seu cadastro e acessar o Portal do Cliente: #{full_url}") %>" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-[#25D366] px-2.5 py-1.5 font-bold text-white">
+                  WhatsApp
+                </a>
+                <%= button_to "Revogar", client_registration_link_path(link), method: :delete, class: "rounded-lg px-2 py-1.5 font-bold text-rose-600 hover:bg-rose-50 cursor-pointer" %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </section>
+
+  <!-- Search Bar -->
+  <%= form_with url: clients_path, method: :get, data: { turbo_frame: "clients_list", turbo_action: "advance" }, class: "flex gap-2 rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-4 shadow-xs" do |f| %>
+    <%= f.search_field :q, value: params[:q], placeholder: "Buscar cliente por nome, CPF, e-mail ou telefone...", class: "flex-1 rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3.5 py-2 text-sm" %>
+    <%= f.submit "Buscar", name: nil, class: "rounded-xl bg-[#323A6E] px-4 py-2 text-xs font-bold text-white cursor-pointer" %>
+  <% end %>
+
+  <!-- Clients: cards or list -->
+  <%= turbo_frame_tag "clients_list", target: "_top", class: "block space-y-4" do %>
+    <%= render "shared/view_toggle", frame: "clients_list", current: @view_mode, count: @clients.size, noun: @clients.size == 1 ? "cliente" : "clientes" %>
+
+    <% if @clients.empty? %>
+      <div class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-12 text-center">
+        <%= render "shared/brand_logo", variant: :shield, css_class: "h-12 w-auto mx-auto mb-3 opacity-80" %>
+        <h2 class="text-lg font-bold text-[#323A6E] dark:text-white">Nenhum cliente encontrado</h2>
+        <p class="mt-1 text-sm text-[#585858] dark:text-slate-400">Cadastre um cliente manualmente ou compartilhe o link de auto-cadastro acima.</p>
+      </div>
+    <% elsif @view_mode == "list" %>
+      <%= render "clients/client_table", clients: @clients %>
+    <% else %>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <%= render partial: "clients/client_card", collection: @clients, as: :client %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

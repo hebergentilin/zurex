@@ -4,18 +4,35 @@ one:
   name: Gilbert Souza
   email_address: one@zurex.com.br
   password_digest: <%= password_digest %>
+  role: admin
+  active: true
   phone: "(17) 99715-4189"
   first_year_commission_rate: 50.0
   renewal_commission_rate: 5.0
   protection_gap_multiple: 10.0
-  theme_preference: system
+  theme_preference: light
 
 two:
   name: Camila Rocha
   email_address: two@zurex.com.br
   password_digest: <%= password_digest %>
+  role: broker
+  active: true
   phone: "(11) 98888-7777"
   first_year_commission_rate: 45.0
   renewal_commission_rate: 6.0
   protection_gap_multiple: 12.0
   theme_preference: dark
+
+mariana_portal:
+  name: Mariana Costa
+  email_address: mariana.portal@zurex.com.br
+  password_digest: <%= password_digest %>
+  role: client
+  client_profile: mariana
+  active: true
+  deactivates_on: <%= Date.current + 60.days %>
+  first_year_commission_rate: 50.0
+  renewal_commission_rate: 5.0
+  protection_gap_multiple: 10.0
+  theme_preference: light

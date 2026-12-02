@@ -13,15 +13,18 @@ class ZurexFlowsTest < ApplicationSystemTestCase
 
     assert_text "CAPITAL SOB PROTEÇÃO"
     assert_text "Espaço privado sincronizado"
+    assert_selector "[data-theme-target='label']", text: "Escuro"
     save_walkthrough_shot("01_dashboard_light.png")
 
     # Toggle Dark Mode via Stimulus theme controller (verifies negative logo switch)
-    find("button[title='Alternar modo claro/escuro']").click
-    assert_selector "html.dark", visible: :all
+    click_button "theme_toggle_button"
+    assert_selector "[data-theme-target='label']", text: "Claro"
+    assert page.evaluate_script("document.documentElement.classList.contains('dark')")
     save_walkthrough_shot("02_dashboard_dark.png")
 
     # Switch back to Light Mode for crisp form capture
-    find("button[title='Alternar modo claro/escuro']").click
+    click_button "theme_toggle_button"
+    assert_selector "[data-theme-target='label']", text: "Escuro"
 
     # Navigate to New Policy and test live Stimulus beneficiary sum warning (!= 100%)
     click_link "+ Nova Apólice"
@@ -60,7 +63,7 @@ class ZurexFlowsTest < ApplicationSystemTestCase
     save_walkthrough_shot("03_policy_tracking.png")
 
     # Check Radar & open WhatsApp Ready Message modal via Turbo Frame
-    within("header") { click_link "Radar" }
+    within("#app_sidebar") { click_link "Radar de Ações" }
     assert_text "Radar de Ações"
     assert_text "Rodrigo Santoro — Ajustar beneficiários"
     save_walkthrough_shot("04_radar_priorities.png")
@@ -75,13 +78,44 @@ class ZurexFlowsTest < ApplicationSystemTestCase
     end
 
     # Check Protection Gap simulator
-    within("header") { click_link "Lacuna de Proteção" }
+    within("#app_sidebar") { click_link "Lacuna de Proteção" }
     assert_text "Prioridade de Abordagem"
     assert_text "Rodrigo Santoro"
     save_walkthrough_shot("06_protection_gap.png")
 
-    # Check Mais (Settings)
-    within("header") { click_link "Mais" }
+    # Policy listing: switch to table view, filter, and keep the table
+    within("#app_sidebar") { click_link "Apólices" }
+    within("#policies_list") { click_link "Lista" }
+    assert_selector "#policies_list table tbody tr", text: "Rodrigo Santoro"
+    fill_in "q", with: "Prudential"
+    click_button "Filtrar"
+    assert_selector "#policies_list table tbody tr", text: "Rodrigo Santoro"
+    save_walkthrough_shot("06a_policies_list_view.png")
+    within("#policies_list") { click_link "Cards" }
+    assert_selector "#policies_list article", text: "Rodrigo Santoro"
+
+    # Sidebar collapses to an icon rail, survives a full reload, and expands again
+    find("button[title='Recolher ou expandir menu lateral']").click
+    assert_selector "#app_sidebar[data-collapsed='true']"
+    assert_selector "html.sidebar-collapsed"
+    visit current_path
+    assert_selector "html.sidebar-collapsed"
+    assert_operator page.evaluate_script("document.querySelector('#app_sidebar').getBoundingClientRect().width"), :<=, 80
+    save_walkthrough_shot("06b_sidebar_collapsed.png")
+    find("button[title='Recolher ou expandir menu lateral']").click
+    assert_selector "#app_sidebar[data-collapsed='false']"
+    assert_no_selector "html.sidebar-collapsed"
+
+    # Mobile drawer opens from the hamburger and closes with Escape
+    page.driver.browser.manage.window.resize_to(400, 850)
+    find("button[aria-label='Abrir menu']").click
+    assert_selector "#app_mobile_drawer a", text: "Radar de Ações"
+    find("body").send_keys(:escape)
+    assert_no_selector "#app_mobile_drawer a", text: "Radar de Ações"
+    page.driver.browser.manage.window.resize_to(1400, 900)
+
+    # Check Configurações & RBAC
+    within("#app_sidebar") { click_link "Configurações & RBAC" }
     assert_text "Tabela de Comissão e Parâmetros"
     fill_in "Comissão 1º Ano (%)", with: "55"
     click_button "Salvar Configurações"

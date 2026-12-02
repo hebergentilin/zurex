@@ -11,6 +11,10 @@ export default class extends Controller {
     this.applyTheme()
   }
 
+  labelTargetConnected() {
+    this.applyTheme()
+  }
+
   disconnect() {
     if (this.mediaQuery && this.boundMediaChange) {
       this.mediaQuery.removeEventListener("change", this.boundMediaChange)

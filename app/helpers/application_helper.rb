@@ -18,20 +18,86 @@ module ApplicationHelper
     number_to_percentage(number.to_f, precision: (number.to_f % 1).zero? ? 0 : 1, locale: :"pt-BR")
   end
 
+  def user_initials(name)
+    parts = name.to_s.strip.split(/\s+/)
+    return "ZR" if parts.empty?
+    return parts.first[0, 2].upcase if parts.size == 1
+
+    "#{parts.first[0]}#{parts.last[0]}".upcase
+  end
+
+  def current_section_title
+    if nav_tab_active?(:dashboard)
+      "Painel Executivo"
+    elsif nav_tab_active?(:clients)
+      "Clientes & Portal"
+    elsif nav_tab_active?(:policies)
+      "Apólices de Vida"
+    elsif nav_tab_active?(:kanban)
+      "Kanban de Aniversários"
+    elsif nav_tab_active?(:radar)
+      "Radar de Ações"
+    elsif nav_tab_active?(:protection)
+      "Lacuna de Proteção"
+    elsif nav_tab_active?(:settings)
+      "Configurações & Acessos"
+    else
+      "Zurex Vida"
+    end
+  end
+
   def nav_tab_active?(section)
     case section
     when :dashboard then controller_name == "dashboard"
+    when :clients then controller_name.in?(%w[clients client_portal_accesses client_activities client_registration_links])
     when :policies then controller_name.in?(%w[policies installments policy_notes])
+    when :kanban then controller_name == "anniversary_kanban"
     when :radar then controller_name == "radar"
     when :protection then controller_name == "protection_gaps"
-    when :settings then controller_name == "settings"
+    when :settings then controller_name.in?(%w[settings users])
     else false
+    end
+  end
+
+  SIDEBAR_ITEM_BASE_CLASSES = "flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-sm transition " \
+    "lg:sidebar-collapsed:justify-center lg:sidebar-collapsed:px-0".freeze
+
+  def sidebar_item_classes(active)
+    state = if active
+      "bg-[#323A6E] text-white font-bold shadow-xs"
+    else
+      "text-[#585858] dark:text-slate-300 font-medium hover:bg-[#F3F5FB] dark:hover:bg-white/5 hover:text-[#323A6E] dark:hover:text-white"
+    end
+
+    "#{SIDEBAR_ITEM_BASE_CLASSES} #{state}"
+  end
+
+  # Link for the staff sidebar. The block renders the icon; the label and the optional
+  # badge collapse away in icon-rail mode, where the badge becomes a dot on the icon.
+  def sidebar_link(label, path, tab:, badge: nil, badge_classes: nil, dot_classes: nil, badge_title: nil, &icon)
+    active = nav_tab_active?(tab)
+    show_badge = badge.to_i.positive?
+
+    link_to path, title: label, class: sidebar_item_classes(active), aria: { current: ("page" if active) } do
+      icon_wrapper = tag.span(class: "relative shrink-0") do
+        safe_join([
+          capture(&icon),
+          (tag.span(class: "hidden lg:sidebar-collapsed:block absolute -top-1 -right-1 h-2 w-2 rounded-full #{dot_classes}") if show_badge)
+        ])
+      end
+
+      safe_join([
+        tag.span(class: "flex items-center gap-3 min-w-0") do
+          safe_join([ icon_wrapper, tag.span(label, class: "truncate lg:sidebar-collapsed:hidden") ])
+        end,
+        (tag.span(badge, title: badge_title, class: "inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[11px] font-bold leading-none tabular-nums lg:sidebar-collapsed:hidden #{badge_classes}") if show_badge)
+      ])
     end
   end
 
   def status_badge_classes(status)
     case status.to_s
-    when "active", "paid"
+    when "active", "paid", "completed"
       "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/30"
     when "overdue"
       "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/30"

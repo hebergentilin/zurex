@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_221000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_144000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -22,6 +22,43 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_221000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["policy_id"], name: "index_beneficiaries_on_policy_id"
+  end
+
+  create_table "client_activities", force: :cascade do |t|
+    t.bigint "client_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "policy_id"
+    t.string "title", null: false
+    t.string "kind", default: "call", null: false
+    t.date "due_on"
+    t.string "status", default: "pending", null: false
+    t.datetime "completed_at"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["client_id", "status", "due_on"], name: "index_client_activities_on_client_id_and_status_and_due_on"
+    t.index ["client_id"], name: "index_client_activities_on_client_id"
+    t.index ["policy_id"], name: "index_client_activities_on_policy_id"
+    t.index ["user_id"], name: "index_client_activities_on_user_id"
+  end
+
+  create_table "client_registration_links", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "client_id"
+    t.string "token", null: false
+    t.string "kind", default: "self_signup", null: false
+    t.string "label"
+    t.boolean "active", default: true, null: false
+    t.datetime "expires_at", null: false
+    t.date "portal_access_deactivates_on"
+    t.integer "max_uses"
+    t.integer "uses_count", default: 0, null: false
+    t.datetime "last_used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["client_id"], name: "index_client_registration_links_on_client_id"
+    t.index ["token"], name: "index_client_registration_links_on_token", unique: true
+    t.index ["user_id"], name: "index_client_registration_links_on_user_id"
   end
 
   create_table "clients", force: :cascade do |t|
@@ -65,6 +102,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_221000) do
     t.index ["status", "due_date"], name: "index_installments_on_status_and_due_date"
   end
 
+  create_table "permissions", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "name", null: false
+    t.string "category", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_permissions_on_key", unique: true
+  end
+
   create_table "policies", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "client_id", null: false
@@ -83,7 +129,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_221000) do
     t.integer "health_score", default: 100, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "shared_with_client", default: false, null: false
+    t.string "anniversary_stage", default: "upcoming", null: false
+    t.integer "anniversary_target_year"
+    t.datetime "anniversary_stage_updated_at"
+    t.index ["client_id", "shared_with_client"], name: "index_policies_on_client_id_and_shared_with_client"
     t.index ["client_id"], name: "index_policies_on_client_id"
+    t.index ["user_id", "anniversary_stage"], name: "index_policies_on_user_id_and_anniversary_stage"
     t.index ["user_id", "effective_until"], name: "index_policies_on_user_id_and_effective_until"
     t.index ["user_id", "insurer"], name: "index_policies_on_user_id_and_insurer"
     t.index ["user_id", "status"], name: "index_policies_on_user_id_and_status"
@@ -100,6 +152,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_221000) do
     t.index ["policy_id", "created_at"], name: "index_policy_notes_on_policy_id_and_created_at"
     t.index ["policy_id"], name: "index_policy_notes_on_policy_id"
     t.index ["user_id"], name: "index_policy_notes_on_user_id"
+  end
+
+  create_table "role_permissions", force: :cascade do |t|
+    t.bigint "role_id", null: false
+    t.bigint "permission_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["permission_id"], name: "index_role_permissions_on_permission_id"
+    t.index ["role_id", "permission_id"], name: "index_role_permissions_on_role_id_and_permission_id", unique: true
+    t.index ["role_id"], name: "index_role_permissions_on_role_id"
+  end
+
+  create_table "roles", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "name", null: false
+    t.string "description"
+    t.boolean "system_role", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_roles_on_key", unique: true
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -122,10 +194,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_221000) do
     t.string "theme_preference", default: "system", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "role_id", null: false
+    t.bigint "client_id"
+    t.boolean "active", default: true, null: false
+    t.date "deactivates_on"
+    t.index ["active", "deactivates_on"], name: "index_users_on_active_and_deactivates_on"
+    t.index ["client_id"], name: "index_users_on_unique_client_id", unique: true, where: "(client_id IS NOT NULL)"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
+    t.index ["role_id"], name: "index_users_on_role_id"
   end
 
   add_foreign_key "beneficiaries", "policies"
+  add_foreign_key "client_activities", "clients"
+  add_foreign_key "client_activities", "policies"
+  add_foreign_key "client_activities", "users"
+  add_foreign_key "client_registration_links", "clients"
+  add_foreign_key "client_registration_links", "users"
   add_foreign_key "clients", "users"
   add_foreign_key "coverages", "policies"
   add_foreign_key "installments", "policies"
@@ -133,5 +217,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_221000) do
   add_foreign_key "policies", "users"
   add_foreign_key "policy_notes", "policies"
   add_foreign_key "policy_notes", "users"
+  add_foreign_key "role_permissions", "permissions"
+  add_foreign_key "role_permissions", "roles"
   add_foreign_key "sessions", "users"
+  add_foreign_key "users", "clients"
+  add_foreign_key "users", "roles"
 end

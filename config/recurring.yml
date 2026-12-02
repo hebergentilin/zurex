@@ -3,6 +3,10 @@ default: &default
     class: Policies::SyncStatusesJob
     queue: default
     schedule: every day at 6am
+  deactivate_expired_access:
+    class: Users::DeactivateExpiredAccessJob
+    queue: default
+    schedule: every day at 1am
 
 development:
   <<: *default

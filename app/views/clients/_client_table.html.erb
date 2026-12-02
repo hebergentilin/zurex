@@ -1,0 +1,54 @@
+<%# locals: (clients:) %>
+<div class="overflow-x-auto rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] shadow-xs">
+  <table class="min-w-full text-sm">
+    <thead class="bg-[#F3F5FB] dark:bg-[#0D1224] text-left text-[11px] font-bold uppercase tracking-wider text-[#585858] dark:text-slate-400">
+      <tr>
+        <th scope="col" class="px-4 py-3">Cliente</th>
+        <th scope="col" class="px-4 py-3">Portal</th>
+        <th scope="col" class="px-4 py-3 text-center">Apólices</th>
+        <th scope="col" class="px-4 py-3 text-right">Renda anual</th>
+        <th scope="col" class="px-4 py-3 text-center">Follow-ups</th>
+        <th scope="col" class="px-4 py-3"><span class="sr-only">Ações</span></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-[#DCE2F0] dark:divide-[#263259]">
+      <% clients.each do |client| %>
+        <% pending_acts = client.activities.select(&:pending?) %>
+        <% overdue_acts = pending_acts.select(&:overdue?) %>
+        <tr id="<%= dom_id(client, :row) %>" class="hover:bg-[#F3F5FB]/60 dark:hover:bg-white/5 transition">
+          <td class="px-4 py-3 min-w-56">
+            <%= link_to client.name, client_path(client), class: "font-bold text-[#323A6E] dark:text-white hover:underline" %>
+            <p class="text-xs text-[#585858] dark:text-slate-400">
+              <%= [client.document_number.presence, client.phone.presence, client.email.presence].compact.join(" • ").presence || "Sem documento/contato" %>
+            </p>
+          </td>
+          <td class="px-4 py-3 whitespace-nowrap">
+            <% if client.portal_user.present? %>
+              <span class="rounded-full px-2.5 py-0.5 text-xs font-bold <%= client.portal_access_active? ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' %>">
+                <%= client.portal_user.access_status_label %>
+              </span>
+            <% else %>
+              <span class="text-xs text-slate-500 dark:text-slate-400">Sem login</span>
+            <% end %>
+          </td>
+          <td class="px-4 py-3 text-center whitespace-nowrap tabular-nums text-slate-700 dark:text-slate-300">
+            <%= client.policies.size %>
+            <span class="text-[11px] text-[#585858] dark:text-slate-400">(<%= client.policies.count(&:shared_with_client?) %> no portal)</span>
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums text-slate-700 dark:text-slate-300">
+            <%= client.annual_income_cents.positive? ? format_cents_compact(client.annual_income_cents) : "—" %>
+          </td>
+          <td class="px-4 py-3 text-center whitespace-nowrap tabular-nums">
+            <span class="font-bold <%= overdue_acts.any? ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white' %>">
+              <%= pending_acts.size %><%= " (#{overdue_acts.size} atras.)" if overdue_acts.any? %>
+            </span>
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-3">
+            <%= link_to "+ Apólice", new_policy_path(client_id: client.id), class: "text-xs font-bold text-[#323A6E] dark:text-indigo-300 hover:underline" %>
+            <%= link_to "Gerenciar →", client_path(client), class: "text-xs font-bold text-[#F26B35] hover:underline" %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

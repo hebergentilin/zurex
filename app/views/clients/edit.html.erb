@@ -1,0 +1,7 @@
+<div class="max-w-3xl mx-auto space-y-6">
+  <div>
+    <%= link_to "← Voltar para Ficha do Cliente", client_path(@client), class: "text-xs font-bold text-[#585858] dark:text-slate-400 hover:underline" %>
+    <h1 class="mt-1 text-2xl font-bold text-[#323A6E] dark:text-white">Editar Cliente • <%= @client.name %></h1>
+  </div>
+  <%= render "form", client: @client %>
+</div>

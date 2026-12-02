@@ -1,0 +1,104 @@
+<div class="space-y-6">
+  <div>
+    <%= link_to "← Voltar para minhas apólices", portal_root_path, class: "text-xs font-bold text-[#585858] dark:text-slate-400 hover:underline" %>
+  </div>
+
+  <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <span class="rounded-full px-3 py-0.5 text-xs font-bold <%= status_badge_classes(@policy.status) %>"><%= @policy.status_label %></span>
+        <h1 class="mt-2 text-2xl font-bold text-[#323A6E] dark:text-white"><%= @policy.insurer %> • <%= @policy.product_name %></h1>
+        <% if @policy.policy_number.present? %>
+          <p class="text-xs text-[#585858] dark:text-slate-400 tabular-nums">Número da apólice: #<%= @policy.policy_number %></p>
+        <% end %>
+      </div>
+
+      <div class="text-left sm:text-right tabular-nums">
+        <p class="text-xs text-[#585858] dark:text-slate-400">Capital Segurado</p>
+        <p class="text-2xl font-bold text-[#323A6E] dark:text-white"><%= format_cents(@policy.coverage_amount_cents) %></p>
+      </div>
+    </div>
+
+    <div class="mt-5 pt-4 border-t border-[#DCE2F0] dark:border-[#263259] grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs tabular-nums">
+      <div>
+        <span class="text-[#585858] dark:text-slate-400 block">Início de Vigência</span>
+        <strong class="text-sm"><%= @policy.effective_from ? I18n.l(@policy.effective_from) : "Em emissão" %></strong>
+      </div>
+      <div>
+        <span class="text-[#585858] dark:text-slate-400 block">Fim de Vigência</span>
+        <strong class="text-sm"><%= @policy.effective_until ? I18n.l(@policy.effective_until) : "Vitalícia" %></strong>
+      </div>
+      <div>
+        <span class="text-[#585858] dark:text-slate-400 block">Parcelamento</span>
+        <strong class="text-sm"><%= format_cents(@policy.installment_amount_cents) %> (<%= @policy.frequency_label %>)</strong>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- Coberturas -->
+    <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-3">
+      <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Coberturas Contratadas</h2>
+      <% if @policy.coverages.empty? %>
+        <p class="text-xs text-[#585858] dark:text-slate-400">Consulte o quadro geral da apólice com seu corretor.</p>
+      <% else %>
+        <ul class="space-y-2">
+          <% @policy.coverages.each do |cov| %>
+            <li class="flex items-center justify-between rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] px-3.5 py-2.5 text-xs">
+              <div>
+                <p class="font-bold"><%= cov.name %></p>
+                <% if cov.notes.present? %>
+                  <p class="text-[#585858] dark:text-slate-400"><%= cov.notes %></p>
+                <% end %>
+              </div>
+              <strong class="text-[#323A6E] dark:text-indigo-300 tabular-nums">
+                <%= cov.insured_amount_cents.positive? ? format_cents(cov.insured_amount_cents) : "Inclusa" %>
+              </strong>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+
+    <!-- Beneficiários -->
+    <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-3">
+      <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Beneficiários Indicados</h2>
+      <% if @policy.beneficiaries.empty? %>
+        <p class="text-xs text-[#585858] dark:text-slate-400">Herdeiros legais conforme legislação vigente.</p>
+      <% else %>
+        <ul class="space-y-2">
+          <% @policy.beneficiaries.each do |ben| %>
+            <li class="flex items-center justify-between rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] px-3.5 py-2.5 text-xs">
+              <div>
+                <p class="font-bold"><%= ben.name %></p>
+                <p class="text-[#585858] dark:text-slate-400"><%= ben.relationship %></p>
+              </div>
+              <strong class="text-[#323A6E] dark:text-indigo-300 tabular-nums"><%= format_pct(ben.percentage) %></strong>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+  </div>
+
+  <!-- Cronograma de Parcelas Somente Leitura -->
+  <% if @policy.installments.any? %>
+    <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-3">
+      <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Situação das Parcelas</h2>
+      <div class="divide-y divide-[#DCE2F0] dark:divide-[#263259]">
+        <% @policy.installments.each do |inst| %>
+          <div class="py-2.5 flex items-center justify-between text-xs tabular-nums">
+            <div class="flex items-center gap-3">
+              <span class="font-bold text-[#323A6E] dark:text-indigo-300">#<%= inst.number %></span>
+              <span>Vencimento: <%= I18n.l(inst.due_date) %></span>
+            </div>
+            <div class="flex items-center gap-3">
+              <strong><%= format_cents(inst.amount_cents) %></strong>
+              <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold <%= status_badge_classes(inst.status) %>"><%= inst.status_label %></span>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+</div>

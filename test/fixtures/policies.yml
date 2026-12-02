@@ -11,6 +11,8 @@ healthy_active:
   installment_amount_cents: 50000
   payment_frequency: monthly
   is_renewal: false
+  shared_with_client: true
+  anniversary_stage: upcoming
   health_score: 100
 
 overdue_policy:
@@ -55,4 +57,6 @@ other_broker_policy:
   installment_amount_cents: 35000
   payment_frequency: monthly
   is_renewal: false
+  shared_with_client: true
+  anniversary_stage: upcoming
   health_score: 100

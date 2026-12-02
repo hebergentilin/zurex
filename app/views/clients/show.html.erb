@@ -1,0 +1,218 @@
+<div class="space-y-6">
+  <div>
+    <%= link_to "← Voltar para Clientes", clients_path, class: "text-xs font-bold text-[#585858] dark:text-slate-400 hover:underline" %>
+  </div>
+
+  <!-- Client Summary Header -->
+  <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs">
+    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white"><%= @client.name %></h1>
+          <% if @client.portal_user.present? %>
+            <span class="rounded-full px-3 py-0.5 text-xs font-bold <%= @client.portal_access_active? ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' %>">
+              Portal: <%= @client.portal_user.access_status_label %>
+            </span>
+          <% end %>
+        </div>
+        <p class="text-sm text-[#585858] dark:text-slate-400">
+          <%= [@client.document_number.presence, @client.phone.presence, @client.email.presence].compact.join(" • ").presence || "Sem documento ou contato cadastrado" %>
+        </p>
+        <% if @client.notes.present? %>
+          <p class="text-xs text-[#585858] dark:text-slate-300 pt-1"><%= @client.notes %></p>
+        <% end %>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <%= link_to "+ Nova Apólice", new_policy_path(client_id: @client.id), class: "rounded-xl bg-[#F26B35] hover:bg-[#DC5A25] px-3.5 py-2 text-xs font-bold text-white transition" %>
+        <%= link_to "WhatsApp", preview_whatsapp_message_path(client_id: @client.id, template: "coverage_review"), data: { turbo_frame: "modal_frame" }, class: "rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] px-3.5 py-2 text-xs font-bold text-white transition" %>
+        <%= link_to "Editar", edit_client_path(@client), class: "rounded-xl border border-[#DCE2F0] dark:border-[#263259] px-3.5 py-2 text-xs font-bold text-[#323A6E] dark:text-slate-200" %>
+        <%= button_to "Excluir", client_path(@client), method: :delete, form: { data: { turbo_confirm: "Excluir cliente e suas apólices?" } }, class: "rounded-xl border border-rose-200 dark:border-rose-500/30 px-3 py-2 text-xs font-bold text-rose-600 cursor-pointer" %>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Left Column (7/12): Lista de Atividades / Follow-ups & Apólices -->
+    <div class="lg:col-span-7 space-y-6">
+      <!-- Lista de Atividades e Follow-ups -->
+      <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Atividades e Follow-ups</h2>
+            <p class="text-xs text-[#585858] dark:text-slate-400">Mantenha próximos contatos, revisões e pós-venda sempre em dia.</p>
+          </div>
+        </div>
+
+        <%= render "client_activities/form", client: @client, activity: @new_activity %>
+
+        <div id="client_activities_list" class="divide-y divide-[#DCE2F0] dark:divide-[#263259]">
+          <% @activities.each do |activity| %>
+            <%= render "client_activities/activity", client: @client, activity: activity %>
+          <% end %>
+        </div>
+
+        <% if @activities.empty? %>
+          <p id="empty_client_activities" class="text-xs text-[#585858] dark:text-slate-400 py-3 text-center">
+            Nenhum follow-up agendado para este cliente ainda.
+          </p>
+        <% end %>
+      </section>
+
+      <!-- Apólices Vinculadas -->
+      <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-[#323A6E] dark:text-white">Apólices do Cliente (<%= @client.policies.size %>)</h2>
+          <span class="text-xs text-[#585858] dark:text-slate-400">Apenas apólices marcadas como compartilhadas aparecem no Portal</span>
+        </div>
+
+        <% if @client.policies.empty? %>
+          <p class="text-xs text-[#585858] dark:text-slate-400">Nenhuma apólice cadastrada para este cliente.</p>
+        <% else %>
+          <div class="space-y-2.5">
+            <% @client.policies.each do |policy| %>
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] p-3.5 text-xs">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <%= link_to "#{policy.insurer} • #{policy.product_name}", policy_path(policy), class: "font-bold text-sm text-[#323A6E] dark:text-white hover:underline" %>
+                    <span class="rounded-full px-2 py-0.5 text-[11px] font-bold <%= status_badge_classes(policy.status) %>"><%= policy.status_label %></span>
+                  </div>
+                  <p class="text-[#585858] dark:text-slate-400 mt-0.5 tabular-nums">
+                    Capital: <%= format_cents(policy.coverage_amount_cents) %> • Parcela: <%= format_cents(policy.installment_amount_cents) %> (<%= policy.frequency_label %>)
+                  </p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="rounded-md px-2 py-1 font-bold <%= policy.shared_with_client? ? 'bg-indigo-50 text-[#323A6E] dark:bg-indigo-500/20 dark:text-indigo-200' : 'bg-slate-200/70 text-slate-600 dark:bg-slate-800 dark:text-slate-400' %>">
+                    <%= policy.shared_with_client? ? "Compartilhada" : "Privada" %>
+                  </span>
+                  <%= link_to "Abrir →", policy_path(policy), class: "font-bold text-[#F26B35]" %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </section>
+    </div>
+
+    <!-- Right Column (5/12): Acesso ao Portal do Cliente + Convite por Link -->
+    <div class="lg:col-span-5 space-y-6">
+      <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-4">
+        <div>
+          <span class="rounded-md bg-[#323A6E]/10 dark:bg-white/10 px-2 py-0.5 text-[11px] font-bold text-[#323A6E] dark:text-indigo-200">
+            Role: Cliente (1 login PF)
+          </span>
+          <h2 class="mt-1 text-base font-bold text-[#323A6E] dark:text-white">Acesso ao Portal do Cliente</h2>
+          <p class="text-xs text-[#585858] dark:text-slate-400">
+            Enquanto ativo e dentro da validade, o cliente visualiza somente as apólices compartilhadas.
+          </p>
+        </div>
+
+        <% if @client.portal_user.present? %>
+          <% pu = @client.portal_user %>
+          <%= form_with scope: :portal_access, url: client_portal_access_path(@client), method: :patch, class: "space-y-3" do |f| %>
+            <div>
+              <%= f.label :email_address, "E-mail de login", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+              <%= f.email_field :email_address, value: pu.email_address, required: true, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2 text-xs" %>
+            </div>
+
+            <div>
+              <%= f.label :deactivates_on, "Data de desativação automática", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+              <%= f.date_field :deactivates_on, value: pu.deactivates_on, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2 text-xs" %>
+              <p class="text-[11px] text-[#585858] dark:text-slate-400 mt-0.5">Em branco = sem prazo de expiração. Na data informada, o acesso bloqueia sozinho.</p>
+            </div>
+
+            <div>
+              <%= f.label :password, "Redefinir senha (opcional)", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+              <%= f.password_field :password, placeholder: "Deixe em branco para manter a atual", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2 text-xs" %>
+            </div>
+
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-white">
+              <%= f.check_box :active, { checked: pu.active? }, "1", "0" %>
+              <span>Acesso ativo ao Portal</span>
+            </label>
+
+            <div class="pt-2 flex items-center justify-between gap-2">
+              <%= f.submit "Salvar Acesso", class: "rounded-xl bg-[#323A6E] hover:bg-[#272E59] px-4 py-2 text-xs font-bold text-white cursor-pointer" %>
+            </div>
+          <% end %>
+
+          <div class="pt-3 border-t border-[#DCE2F0] dark:border-[#263259] flex justify-end">
+            <%= button_to "Revogar e remover login", client_portal_access_path(@client), method: :delete, form: { data: { turbo_confirm: "Remover o login deste cliente?" } }, class: "text-xs font-bold text-rose-600 hover:underline cursor-pointer" %>
+          </div>
+        <% else %>
+          <!-- Opção A: Concessão Manual -->
+          <div class="space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#585858] dark:text-slate-300">Opção 1 — Conceder Acesso Manualmente</h3>
+            <%= form_with scope: :portal_access, url: client_portal_access_path(@client), method: :post, class: "space-y-3" do |f| %>
+              <div>
+                <%= f.label :email_address, "E-mail do cliente *", class: "block text-[11px] font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+                <%= f.email_field :email_address, value: @client.email, required: true, placeholder: "cliente@exemplo.com", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2 text-xs" %>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <%= f.label :password, "Senha inicial *", class: "block text-[11px] font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+                  <%= f.password_field :password, required: true, minlength: 6, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2 text-xs" %>
+                </div>
+                <div>
+                  <%= f.label :deactivates_on, "Desativar em", class: "block text-[11px] font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+                  <%= f.date_field :deactivates_on, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2 text-xs" %>
+                </div>
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs font-medium">
+                <%= f.check_box :active, { checked: true }, "1", "0" %>
+                <span>Liberar acesso imediatamente</span>
+              </label>
+              <div>
+                <%= f.submit "Ativar Acesso Manual", class: "w-full rounded-xl bg-[#323A6E] hover:bg-[#272E59] px-4 py-2 text-xs font-bold text-white cursor-pointer" %>
+              </div>
+            <% end %>
+          </div>
+
+          <!-- Opção B: Link Individual de Convite -->
+          <div class="pt-4 border-t border-[#DCE2F0] dark:border-[#263259] space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#585858] dark:text-slate-300">Opção 2 — Enviar Link para o Cliente Criar Senha</h3>
+            <%= form_with scope: :client_registration_link, url: client_registration_links_path, class: "space-y-2.5" do |f| %>
+              <%= f.hidden_field :client_id, value: @client.id %>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-bold text-[#585858] dark:text-slate-300 mb-1">Link expira em</label>
+                  <%= f.select :expires_in_days, [["7 dias", 7], ["15 dias", 15], ["30 dias", 30]], {}, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-2.5 py-2 text-xs" %>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-[#585858] dark:text-slate-300 mb-1">Desativar acesso em</label>
+                  <%= f.date_field :portal_access_deactivates_on, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-2.5 py-2 text-xs" %>
+                </div>
+              </div>
+              <%= f.submit "Gerar Link Individual de Convite", class: "w-full rounded-xl bg-[#F26B35] hover:bg-[#DC5A25] px-4 py-2 text-xs font-bold text-white cursor-pointer" %>
+            <% end %>
+
+            <% if @invite_links.any? %>
+              <div class="space-y-2 pt-1">
+                <% @invite_links.each do |link| %>
+                  <% invite_url = public_client_onboarding_url(link.token) %>
+                  <div class="rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] p-2.5 text-xs space-y-1.5" data-controller="clipboard" data-clipboard-text-value="<%= invite_url %>">
+                    <div class="flex items-center justify-between">
+                      <span class="font-bold"><%= link.status_label %></span>
+                      <span class="text-[11px] text-[#585858] dark:text-slate-400 tabular-nums">Até <%= I18n.l(link.expires_at, format: :short) %></span>
+                    </div>
+                    <p class="font-mono text-[11px] truncate text-[#585858] dark:text-slate-400"><%= invite_url %></p>
+                    <% if link.usable? %>
+                      <div class="flex items-center gap-2">
+                        <button type="button" data-action="clipboard#copy" class="rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-2.5 py-1 font-bold text-[#323A6E] dark:text-indigo-300 cursor-pointer">
+                          <span data-clipboard-target="label">Copiar</span>
+                        </button>
+                        <a href="https://wa.me/<%= @client.whatsapp_digits %>?text=<%= ERB::Util.url_encode("Olá, #{@client.first_name}! Segue seu link exclusivo da Zurex Seguros para ativar seu acesso ao Portal do Cliente: #{invite_url}") %>" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-[#25D366] px-2.5 py-1 font-bold text-white">
+                          Enviar no WhatsApp
+                        </a>
+                      </div>
+                    <% end %>
+                  </div>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </section>
+    </div>
+  </div>
+</div>

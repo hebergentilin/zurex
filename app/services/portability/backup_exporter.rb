@@ -1,6 +1,6 @@
 module Portability
   class BackupExporter
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
 
     def self.call(user)
       new(user).call
@@ -30,7 +30,7 @@ module Portability
     private
 
     def serialize_clients
-      @user.clients.includes(policies: [ :beneficiaries, :coverages, :installments, :policy_notes ]).order(:id).map do |client|
+      @user.clients.includes(:activities, policies: [ :beneficiaries, :coverages, :installments, :policy_notes ]).order(:id).map do |client|
         {
           name: client.name,
           document_number: client.document_number,
@@ -39,6 +39,16 @@ module Portability
           email: client.email,
           annual_income_cents: client.annual_income_cents,
           notes: client.notes,
+          activities: client.activities.map do |a|
+            {
+              title: a.title,
+              kind: a.kind,
+              due_on: a.due_on&.iso8601,
+              status: a.status,
+              completed_at: a.completed_at&.iso8601,
+              notes: a.notes
+            }
+          end,
           policies: client.policies.sort_by(&:id).map { |policy| serialize_policy(policy) }
         }
       end
@@ -58,6 +68,9 @@ module Portability
         payment_frequency: policy.payment_frequency,
         is_renewal: policy.is_renewal,
         commission_rate_override: policy.commission_rate_override&.to_f,
+        shared_with_client: policy.shared_with_client,
+        anniversary_stage: policy.anniversary_stage,
+        anniversary_target_year: policy.anniversary_target_year,
         health_score: policy.health_score,
         beneficiaries: policy.beneficiaries.map do |b|
           { name: b.name, relationship: b.relationship, percentage: b.percentage.to_f }

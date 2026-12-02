@@ -1,8 +1,8 @@
 <div class="max-w-4xl mx-auto space-y-6">
   <div>
-    <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white">Mais • Configurações e Dados</h1>
+    <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white">Mais • Configurações, Acessos e Dados</h1>
     <p class="text-sm text-[#585858] dark:text-slate-400">
-      Ajuste sua tabela de comissão, múltiplo padrão da lacuna de proteção, aparência e portabilidade da carteira.
+      Ajuste sua tabela de comissão, múltiplo padrão da lacuna de proteção, aparência, portabilidade e gestão de acessos.
     </p>
   </div>
 
@@ -67,6 +67,89 @@
       </div>
     <% end %>
   </section>
+
+  <% if current_user.can?("users.manage") && @managed_users.present? %>
+    <!-- Admin Only: RBAC Roles, Permissions & User Access Lifecycle -->
+    <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-5">
+      <div>
+        <span class="rounded-md bg-[#F26B35]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#F26B35]">Administração RBAC</span>
+        <h2 class="mt-1 text-base font-bold text-[#323A6E] dark:text-white">Papéis, Permissões e Vigência de Acessos</h2>
+        <p class="text-xs text-[#585858] dark:text-slate-400">
+          Matriz de roles gravada em banco (`admin`, `broker`, `client`) e controle central de status ativo e data de desativação.
+        </p>
+      </div>
+
+      <!-- Roles Matrix Summary -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <% @roles.each do |role| %>
+          <div class="rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] p-3.5 text-xs space-y-1.5">
+            <div class="flex items-center justify-between">
+              <strong class="text-sm text-[#323A6E] dark:text-white"><%= role.name %> (<%= role.key %>)</strong>
+              <span class="rounded-full bg-white dark:bg-[#161E38] px-2 py-0.5 text-[11px] font-bold tabular-nums"><%= role.permissions.size %> perm.</span>
+            </div>
+            <p class="text-[11px] text-[#585858] dark:text-slate-400"><%= role.description %></p>
+          </div>
+        <% end %>
+      </div>
+
+      <!-- Create New Broker/Admin -->
+      <div class="pt-4 border-t border-[#DCE2F0] dark:border-[#263259]">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#585858] dark:text-slate-300 mb-3">Novo Usuário da Equipe</h3>
+        <%= form_with scope: :user, url: admin_users_path, method: :post, class: "grid grid-cols-1 sm:grid-cols-6 gap-2.5 items-end" do |f| %>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-[#585858] dark:text-slate-400 mb-1">Nome *</label>
+            <%= f.text_field :name, required: true, placeholder: "Nome do corretor", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2 text-xs" %>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-[#585858] dark:text-slate-400 mb-1">E-mail *</label>
+            <%= f.email_field :email_address, required: true, placeholder: "equipe@zurex.com.br", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2 text-xs" %>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-[#585858] dark:text-slate-400 mb-1">Role</label>
+            <%= f.select :role_key, [["Corretor", "broker"], ["Admin", "admin"]], {}, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-2.5 py-2 text-xs" %>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-[#585858] dark:text-slate-400 mb-1">Senha inicial *</label>
+            <%= f.password_field :password, required: true, minlength: 6, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-3 py-2 text-xs" %>
+          </div>
+          <div class="sm:col-span-6 flex justify-end">
+            <%= f.submit "+ Cadastrar Membro da Equipe", class: "rounded-xl bg-[#323A6E] hover:bg-[#272E59] px-4 py-2 text-xs font-bold text-white cursor-pointer" %>
+          </div>
+        <% end %>
+      </div>
+
+      <!-- Existing Users List -->
+      <div class="divide-y divide-[#DCE2F0] dark:divide-[#263259] pt-2">
+        <% staff_roles = @roles.reject { |r| r.key == "client" } %>
+        <% @managed_users.each do |u| %>
+          <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
+            <div>
+              <div class="flex items-center gap-2">
+                <strong class="text-sm text-slate-900 dark:text-white"><%= u.name %></strong>
+                <span class="rounded-md bg-[#323A6E]/10 dark:bg-white/10 px-2 py-0.5 text-[11px] font-bold text-[#323A6E] dark:text-indigo-200"><%= u.role.name %></span>
+                <span class="rounded-full px-2 py-0.5 text-[11px] font-bold <%= u.access_currently_valid? ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' %>">
+                  <%= u.access_status_label %>
+                </span>
+              </div>
+              <p class="text-[#585858] dark:text-slate-400"><%= u.email_address %><%= " • Cliente PF: #{u.client_profile.name}" if u.client_profile %></p>
+            </div>
+
+            <%= form_with scope: :user, url: admin_user_path(u), method: :patch, class: "flex flex-wrap items-center gap-2" do |uf| %>
+              <% unless u.portal_client? %>
+                <%= uf.select :role_id, staff_roles.map { |r| [r.name, r.id] }, { selected: u.role_id }, class: "rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-2 py-1 text-xs" %>
+              <% end %>
+              <%= uf.date_field :deactivates_on, value: u.deactivates_on, title: "Data de desativação", class: "rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-2 py-1 text-xs" %>
+              <label class="inline-flex items-center gap-1 font-medium">
+                <%= uf.check_box :active, { checked: u.active? }, "1", "0" %>
+                <span>Ativo</span>
+              </label>
+              <%= uf.submit "Salvar", class: "rounded-lg bg-[#323A6E] px-2.5 py-1 text-xs font-bold text-white cursor-pointer" %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
 
   <!-- Data Export & Backup Restore -->
   <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-6">

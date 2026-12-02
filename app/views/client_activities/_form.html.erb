@@ -1,0 +1,21 @@
+<%= form_with model: [client, activity], url: client_activities_path(client), id: "new_client_activity_form", class: "rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] p-3.5 space-y-3" do |f| %>
+  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+    <div class="sm:col-span-6">
+      <%= f.label :title, "Próximo follow-up / tarefa *", class: "block text-[11px] font-bold text-[#585858] dark:text-slate-400 mb-1" %>
+      <%= f.text_field :title, required: true, placeholder: "Ex.: Ligar para revisar capital segurado", class: "w-full rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-3 py-2 text-xs" %>
+    </div>
+    <div class="sm:col-span-3">
+      <%= f.label :kind, "Canal / Tipo", class: "block text-[11px] font-bold text-[#585858] dark:text-slate-400 mb-1" %>
+      <%= f.select :kind, ClientActivity::KIND_LABELS.map { |k, v| [v, k] }, {}, class: "w-full rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-2.5 py-2 text-xs" %>
+    </div>
+    <div class="sm:col-span-3">
+      <%= f.label :due_on, "Data prevista", class: "block text-[11px] font-bold text-[#585858] dark:text-slate-400 mb-1" %>
+      <%= f.date_field :due_on, class: "w-full rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-2.5 py-2 text-xs" %>
+    </div>
+  </div>
+
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <%= f.text_field :notes, placeholder: "Observação opcional...", class: "flex-1 rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-3 py-1.5 text-xs" %>
+    <%= f.submit "+ Agendar Follow-up", class: "rounded-lg bg-[#323A6E] hover:bg-[#272E59] px-3.5 py-2 text-xs font-bold text-white cursor-pointer shrink-0" %>
+  </div>
+<% end %>

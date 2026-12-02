@@ -1,0 +1,74 @@
+<div id="anniversary_kanban_board" data-controller="kanban" data-kanban-window-value="<%= window %>" class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-4 items-start">
+  <% board.columns.each do |stage_key, column| %>
+    <section
+      id="kanban_column_<%= stage_key %>"
+      data-stage="<%= stage_key %>"
+      data-action="dragover->kanban#dragOver dragleave->kanban#dragLeave drop->kanban#drop"
+      class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white/80 dark:bg-[#161E38] p-3.5 shadow-xs min-h-[420px] flex flex-col gap-3 transition">
+
+      <div class="flex items-center justify-between px-1 pb-2 border-b border-[#DCE2F0] dark:border-[#263259]">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-[#323A6E] dark:text-white">
+          <%= column[:label] %>
+        </h2>
+        <span class="rounded-full bg-[#323A6E]/10 dark:bg-white/10 px-2 py-0.5 text-xs font-bold text-[#323A6E] dark:text-indigo-200 tabular-nums">
+          <%= column[:cards].size %>
+        </span>
+      </div>
+
+      <div class="space-y-3 flex-1">
+        <% if column[:cards].empty? %>
+          <div class="rounded-xl border border-dashed border-[#DCE2F0] dark:border-[#263259] p-5 text-center text-xs text-[#585858] dark:text-slate-500">
+            Solte apólices aqui
+          </div>
+        <% else %>
+          <% column[:cards].each do |card| %>
+            <article
+              id="kanban_card_policy_<%= card.policy.id %>"
+              draggable="true"
+              data-move-url="<%= move_policy_anniversary_kanban_path(policy_id: card.policy.id) %>"
+              data-action="dragstart->kanban#dragStart dragend->kanban#dragEnd"
+              class="cursor-grab active:cursor-grabbing rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] p-3.5 space-y-2.5 shadow-2xs hover:border-[#323A6E]/50 transition">
+
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-md px-2 py-0.5 text-[11px] font-bold tabular-nums <%= card.days_until <= 15 ? 'bg-[#F26B35]/15 text-[#F26B35]' : 'bg-[#323A6E]/10 text-[#323A6E] dark:bg-white/10 dark:text-indigo-200' %>">
+                  <%= card.days_until.zero? ? "Aniversário hoje!" : "Em #{card.days_until}d (#{I18n.l(card.anniversary_date, format: :short)})" %>
+                </span>
+                <span class="text-[11px] font-bold text-[#585858] dark:text-slate-400 tabular-nums">
+                  <%= card.completing_years %>º ano
+                </span>
+              </div>
+
+              <div>
+                <%= link_to card.client.name, policy_path(card.policy), class: "text-sm font-bold text-[#323A6E] dark:text-white hover:underline block" %>
+                <p class="text-xs text-[#585858] dark:text-slate-400 truncate">
+                  <%= card.policy.insurer %> • <%= card.policy.product_name %>
+                </p>
+                <p class="text-xs font-bold text-slate-700 dark:text-slate-300 mt-1 tabular-nums">
+                  Capital: <%= format_cents_compact(card.policy.coverage_amount_cents) %>
+                </p>
+              </div>
+
+              <div class="pt-2 border-t border-[#DCE2F0] dark:border-[#263259] flex items-center justify-between gap-2">
+                <%= form_with url: move_policy_anniversary_kanban_path(policy_id: card.policy.id), method: :patch, class: "flex-1" do %>
+                  <%= hidden_field_tag :window, window %>
+                  <label for="stage_select_<%= card.policy.id %>" class="sr-only">Mover etapa</label>
+                  <%= select_tag :stage,
+                        options_for_select(Policy::ANNIVERSARY_STAGES.map { |k, v| [v, k] }, card.stage),
+                        id: "stage_select_#{card.policy.id}",
+                        onchange: "this.form.requestSubmit()",
+                        class: "w-full rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-2 py-1 text-[11px] font-medium" %>
+                <% end %>
+
+                <%= link_to "WA",
+                      preview_whatsapp_message_path(client_id: card.client.id, policy_id: card.policy.id, template: "renewal"),
+                      data: { turbo_frame: "modal_frame" },
+                      title: "Mensagem de aniversário/renovação no WhatsApp",
+                      class: "rounded-lg bg-[#25D366] px-2 py-1 text-[11px] font-bold text-white shrink-0" %>
+              </div>
+            </article>
+          <% end %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+</div>

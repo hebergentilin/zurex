@@ -1,0 +1,7 @@
+<% Rbac::Synchronizer::PERMISSIONS.each do |perm| %>
+<%= perm[:key].tr(".", "_") %>:
+  key: <%= perm[:key] %>
+  name: "<%= perm[:name] %>"
+  category: "<%= perm[:category] %>"
+
+<% end %>

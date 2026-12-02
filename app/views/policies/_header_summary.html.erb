@@ -8,12 +8,17 @@
         <span class="rounded-full px-3 py-0.5 text-xs font-bold ring-1 ring-inset tabular-nums <%= health_score_classes(policy.health_score) %>">
           Nota de saúde: <%= policy.health_score %>/100
         </span>
+        <span class="rounded-full px-2.5 py-0.5 text-xs font-bold <%= policy.shared_with_client? ? 'bg-indigo-50 text-[#323A6E] dark:bg-indigo-500/20 dark:text-indigo-200' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400' %>">
+          <%= policy.shared_with_client? ? "Visível no Portal do Cliente" : "Oculta no Portal" %>
+        </span>
         <% if policy.policy_number.present? %>
           <span class="text-xs font-medium text-[#585858] dark:text-slate-400 tabular-nums">#<%= policy.policy_number %></span>
         <% end %>
       </div>
 
-      <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white"><%= policy.client.name %></h1>
+      <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white">
+        <%= link_to policy.client.name, client_path(policy.client), class: "hover:underline" %>
+      </h1>
       <p class="text-sm text-[#585858] dark:text-slate-400">
         <strong><%= policy.insurer %></strong> • <%= policy.product_name %>
         <% if policy.client.phone.present? %>
@@ -23,6 +28,12 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
+      <%= button_to toggle_shared_policy_path(policy),
+            method: :patch,
+            class: "rounded-xl border border-[#DCE2F0] dark:border-[#263259] px-3 py-2 text-xs font-bold text-[#323A6E] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer" do %>
+        <%= policy.shared_with_client? ? "Ocultar do Portal" : "Compartilhar no Portal" %>
+      <% end %>
+
       <%= link_to preview_whatsapp_message_path(client_id: policy.client.id, policy_id: policy.id, template: policy.overdue? ? "friendly_billing" : "coverage_review"),
             data: { turbo_frame: "modal_frame" },
             class: "inline-flex items-center gap-1.5 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] px-3.5 py-2 text-xs font-bold text-white transition" do %>

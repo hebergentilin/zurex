@@ -31,6 +31,8 @@ Capybara.register_driver :zurex_headless_chrome do |app|
   end
 end
 
+Capybara.default_max_wait_time = 8
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :zurex_headless_chrome
 end

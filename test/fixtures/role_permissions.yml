@@ -1,0 +1,8 @@
+<% Rbac::Synchronizer::ROLES.each do |role_key, cfg| %>
+<% cfg[:permissions].each do |perm_key| %>
+<%= "#{role_key}_#{perm_key.tr('.', '_')}" %>:
+  role: <%= role_key %>
+  permission: <%= perm_key.tr(".", "_") %>
+
+<% end %>
+<% end %>

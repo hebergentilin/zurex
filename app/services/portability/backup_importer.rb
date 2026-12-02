@@ -39,6 +39,18 @@ module Portability
           )
           imported_clients += 1
 
+          Array(client_data["activities"]).each do |act_data|
+            client.activities.create!(
+              user: @user,
+              title: act_data.fetch("title"),
+              kind: act_data.fetch("kind", "call"),
+              due_on: parse_date(act_data["due_on"]),
+              status: act_data.fetch("status", "pending"),
+              completed_at: act_data["completed_at"].present? ? Time.zone.parse(act_data["completed_at"]) : nil,
+              notes: act_data["notes"]
+            )
+          end
+
           Array(client_data["policies"]).each do |policy_data|
             import_policy!(client, policy_data)
             imported_policies += 1
@@ -71,9 +83,7 @@ module Portability
       attrs[:first_year_commission_rate] = settings["first_year_commission_rate"] if settings.key?("first_year_commission_rate")
       attrs[:renewal_commission_rate] = settings["renewal_commission_rate"] if settings.key?("renewal_commission_rate")
       attrs[:protection_gap_multiple] = settings["protection_gap_multiple"] if settings.key?("protection_gap_multiple")
-      if settings["theme_preference"].in?(User::THEMES)
-        attrs[:theme_preference] = settings["theme_preference"]
-      end
+      attrs[:theme_preference] = settings["theme_preference"] if settings["theme_preference"].in?(User::THEMES)
       @user.update!(attrs) if attrs.any?
     end
 
@@ -91,6 +101,9 @@ module Portability
         installment_amount_cents: policy_data.fetch("installment_amount_cents", 0).to_i,
         payment_frequency: policy_data.fetch("payment_frequency", "monthly"),
         is_renewal: ActiveModel::Type::Boolean.new.cast(policy_data["is_renewal"]) || false,
+        shared_with_client: ActiveModel::Type::Boolean.new.cast(policy_data["shared_with_client"]) || false,
+        anniversary_stage: policy_data.fetch("anniversary_stage", "upcoming"),
+        anniversary_target_year: policy_data["anniversary_target_year"],
         commission_rate_override: policy_data["commission_rate_override"]
       )
 

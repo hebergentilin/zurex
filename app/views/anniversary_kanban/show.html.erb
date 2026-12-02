@@ -1,0 +1,20 @@
+<div class="space-y-6">
+  <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white">Kanban de Aniversários das Apólices</h1>
+      <p class="text-sm text-[#585858] dark:text-slate-400">
+        Arraste os cards entre as etapas ou selecione a coluna para acompanhar revisões anuais, reajustes e renovações.
+      </p>
+    </div>
+
+    <%= form_with url: anniversary_kanban_path, method: :get, class: "flex items-center gap-2 bg-white dark:bg-[#161E38] border border-[#DCE2F0] dark:border-[#263259] rounded-xl px-3.5 py-2" do |f| %>
+      <label for="window" class="text-xs font-bold text-[#585858] dark:text-slate-300">Janela:</label>
+      <%= select_tag :window,
+            options_for_select(Portfolio::AnniversaryKanbanBuilder::WINDOWS.map { |k, v| [v, k] }, @window),
+            onchange: "this.form.requestSubmit()",
+            class: "rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-2.5 py-1 text-xs font-bold text-[#323A6E] dark:text-white" %>
+    <% end %>
+  </div>
+
+  <%= render "anniversary_kanban/board", board: @board, window: @window %>
+</div>

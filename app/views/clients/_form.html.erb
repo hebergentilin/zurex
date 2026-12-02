@@ -1,0 +1,53 @@
+<%= form_with model: client, class: "rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-4" do |f| %>
+  <% if client.errors.any? %>
+    <div class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">
+      <ul class="list-disc pl-4 space-y-1">
+        <% client.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="sm:col-span-2">
+      <%= f.label :name, "Nome completo *", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+      <%= f.text_field :name, required: true, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+    </div>
+
+    <div>
+      <%= f.label :document_number, "CPF", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+      <%= f.text_field :document_number, placeholder: "000.000.000-00", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+    </div>
+
+    <div>
+      <%= f.label :birth_date, "Data de nascimento", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+      <%= f.date_field :birth_date, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+    </div>
+
+    <div>
+      <%= f.label :phone, "WhatsApp / Telefone", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+      <%= f.telephone_field :phone, placeholder: "(11) 99876-5432", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+    </div>
+
+    <div>
+      <%= f.label :email, "E-mail", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+      <%= f.email_field :email, placeholder: "cliente@exemplo.com", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+    </div>
+
+    <div>
+      <%= f.label :annual_income, "Renda anual estimada (R$)", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+      <%= f.number_field :annual_income, step: "0.01", min: 0, value: client.annual_income_cents.positive? ? client.annual_income : nil, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm tabular-nums" %>
+    </div>
+
+    <div class="sm:col-span-2">
+      <%= f.label :notes, "Observações gerais do cliente", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+      <%= f.text_area :notes, rows: 3, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+    </div>
+  </div>
+
+  <div class="flex justify-end gap-3 pt-2">
+    <%= link_to "Cancelar", client.persisted? ? client_path(client) : clients_path, class: "rounded-xl border border-[#DCE2F0] dark:border-[#263259] px-4 py-2.5 text-xs font-bold text-[#585858] dark:text-slate-300" %>
+    <%= f.submit client.persisted? ? "Salvar Cliente" : "Cadastrar Cliente", class: "rounded-xl bg-[#F26B35] hover:bg-[#DC5A25] px-5 py-2.5 text-xs sm:text-sm font-bold text-white cursor-pointer" %>
+  </div>
+<% end %>

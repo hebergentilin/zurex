@@ -1,0 +1,3 @@
+<%= turbo_stream.remove "empty_client_activities" %>
+<%= turbo_stream.prepend "client_activities_list", partial: "client_activities/activity", locals: { client: @client, activity: @activity } %>
+<%= turbo_stream.replace "new_client_activity_form", partial: "client_activities/form", locals: { client: @client, activity: @new_activity } %>

@@ -3,6 +3,9 @@ class Client < ApplicationRecord
 
   belongs_to :user
   has_many :policies, dependent: :destroy
+  has_one :portal_user, class_name: "User", foreign_key: :client_id, dependent: :destroy, inverse_of: :client_profile
+  has_many :activities, class_name: "ClientActivity", dependent: :destroy, inverse_of: :client
+  has_many :registration_links, class_name: "ClientRegistrationLink", dependent: :destroy
 
   monetize_cents :annual_income
 
@@ -14,6 +17,14 @@ class Client < ApplicationRecord
 
   def first_name
     name.to_s.split.first.to_s
+  end
+
+  def portal_access_active?(reference_date = Date.current)
+    portal_user.present? && portal_user.access_currently_valid?(reference_date)
+  end
+
+  def shared_policies
+    policies.where(shared_with_client: true).where.not(status: "cancelled")
   end
 
   def age(reference_date = Date.current)

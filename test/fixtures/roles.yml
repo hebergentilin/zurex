@@ -1,0 +1,17 @@
+admin:
+  key: admin
+  name: Administrador
+  description: Acesso administrativo total
+  system_role: true
+
+broker:
+  key: broker
+  name: Corretor
+  description: Gestão completa da carteira
+  system_role: true
+
+client:
+  key: client
+  name: Cliente (Portal)
+  description: Acesso restrito ao Portal do Cliente
+  system_role: true

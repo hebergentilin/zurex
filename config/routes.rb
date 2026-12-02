@@ -6,13 +6,34 @@ Rails.application.routes.draw do
   resource :registration, only: %i[new create]
   resources :passwords, param: :token, only: %i[new create edit update]
 
+  get "convite/:token", to: "public/client_onboardings#show", as: :public_client_onboarding
+  post "convite/:token", to: "public/client_onboardings#submit"
+
+  resources :clients do
+    resource :portal_access, only: %i[create update destroy], controller: "client_portal_accesses"
+    resources :activities, only: %i[create destroy], controller: "client_activities" do
+      member do
+        patch :toggle_status
+      end
+    end
+  end
+
+  resources :client_registration_links, only: %i[create destroy]
+
   resources :policies do
+    member do
+      patch :toggle_shared
+    end
     resources :installments, only: [] do
       member do
         patch :toggle_paid
       end
     end
     resources :policy_notes, only: %i[create destroy]
+  end
+
+  resource :anniversary_kanban, only: :show, controller: "anniversary_kanban" do
+    patch "policies/:policy_id/move", action: :move, as: :move_policy
   end
 
   resource :radar, only: :show, controller: "radar"
@@ -24,6 +45,15 @@ Rails.application.routes.draw do
   end
 
   resource :settings, only: %i[show update], controller: "settings"
+
+  namespace :admin do
+    resources :users, only: %i[create update]
+  end
+
+  namespace :portal do
+    root "policies#index"
+    resources :policies, only: %i[index show]
+  end
 
   namespace :portability do
     get :export_csv, to: "exports#csv"

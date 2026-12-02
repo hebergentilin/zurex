@@ -1,0 +1,75 @@
+<div class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 sm:p-8 shadow-sm space-y-5">
+  <div>
+    <h1 class="text-xl font-bold text-[#323A6E] dark:text-white">
+      <%= @link.individual_invite? ? "Ative seu Acesso ao Portal do Cliente" : "Cadastro de Segurado • Zurex Vida" %>
+    </h1>
+    <p class="mt-1 text-sm text-[#585858] dark:text-slate-400">
+      Convite enviado por <strong><%= @link.user.name %></strong>. Confirme seus dados e crie sua senha para consultar suas apólices compartilhadas.
+    </p>
+  </div>
+
+  <% if @client.errors.any? || @portal_user.errors.any? %>
+    <div class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">
+      <ul class="list-disc pl-4 space-y-1">
+        <% (@client.errors.full_messages + @portal_user.errors.full_messages).uniq.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <%= form_with url: public_client_onboarding_path(@link.token), method: :post, class: "space-y-4" do %>
+    <%= fields_for :client, @client do |cf| %>
+      <div>
+        <%= cf.label :name, "Nome completo *", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+        <%= cf.text_field :name, required: true, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <%= cf.label :document_number, "CPF", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+          <%= cf.text_field :document_number, placeholder: "000.000.000-00", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+        </div>
+        <div>
+          <%= cf.label :birth_date, "Data de nascimento", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+          <%= cf.date_field :birth_date, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <%= cf.label :phone, "WhatsApp / Telefone", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+          <%= cf.telephone_field :phone, placeholder: "(11) 99876-5432", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+        </div>
+        <div>
+          <%= cf.label :annual_income, "Renda anual estimada (R$)", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+          <%= cf.number_field :annual_income, step: "0.01", min: 0, value: @client.annual_income_cents.to_i.positive? ? @client.annual_income : nil, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm tabular-nums" %>
+        </div>
+      </div>
+    <% end %>
+
+    <div class="pt-3 border-t border-[#DCE2F0] dark:border-[#263259] space-y-3">
+      <p class="text-xs font-bold uppercase tracking-wider text-[#323A6E] dark:text-indigo-200">Credenciais de Acesso ao Portal</p>
+      <%= fields_for :portal_user, @portal_user do |uf| %>
+        <div>
+          <%= uf.label :email_address, "Seu e-mail de login *", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+          <%= uf.email_field :email_address, required: true, placeholder: "voce@exemplo.com", class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <%= uf.label :password, "Criar senha *", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+            <%= uf.password_field :password, required: true, minlength: 6, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+          </div>
+          <div>
+            <%= uf.label :password_confirmation, "Confirmar senha *", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+            <%= uf.password_field :password_confirmation, required: true, minlength: 6, class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <button type="submit" class="w-full rounded-xl bg-[#F26B35] hover:bg-[#DC5A25] px-5 py-3 text-sm font-bold text-white shadow-xs transition cursor-pointer">
+      Concluir Cadastro e Acessar Portal
+    </button>
+  <% end %>
+</div>

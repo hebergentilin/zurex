@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <title>Portal do Segurado — Zurex Seguros e Previdência</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <script>
+      (function() {
+        var saved = localStorage.getItem("zurex_theme");
+        var isDark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (isDark) document.documentElement.classList.add("dark");
+      })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body data-controller="theme" data-theme-preference-value="<%= current_user&.theme_preference || 'system' %>" class="min-h-screen flex flex-col bg-[#F3F5FB] dark:bg-[#0D1224]">
+    <!-- Distinct Client Portal Header (#323A6E institutional top banner) -->
+    <header class="bg-[#323A6E] text-white border-b border-white/10 shadow-sm">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <%= link_to portal_root_path, class: "flex items-center gap-3" do %>
+            <%= render "shared/brand_logo", variant: :primary, negative: true, css_class: "h-8 sm:h-9 w-auto" %>
+            <span class="rounded-full bg-[#F26B35] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
+              Portal do Cliente
+            </span>
+          <% end %>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <span class="hidden md:inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-indigo-100">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            <span><%= current_user.access_status_label %></span>
+          </span>
+
+          <% if assigned_broker&.phone.present? %>
+            <% broker_digits = assigned_broker.phone.gsub(/\D/, "") %>
+            <% broker_wa = broker_digits.start_with?("55") ? broker_digits : "55#{broker_digits}" %>
+            <a href="https://wa.me/<%= broker_wa %>?text=<%= ERB::Util.url_encode("Olá, #{assigned_broker.name}! Estou acessando o Portal do Cliente Zurex e gostaria de falar sobre minha apólice.") %>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] px-3 py-1.5 text-xs font-bold text-white transition">
+              <span>Falar com Corretor</span>
+            </a>
+          <% end %>
+
+          <button type="button" data-action="theme#toggle" class="rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1.5 text-xs font-medium text-white cursor-pointer" title="Alternar tema">
+            <span data-theme-target="label">Tema</span>
+          </button>
+
+          <%= button_to "Sair", session_path, method: :delete, class: "rounded-lg px-2.5 py-1.5 text-xs font-medium text-indigo-200 hover:text-white cursor-pointer" %>
+        </div>
+      </div>
+    </header>
+
+    <div class="max-w-5xl w-full mx-auto px-4 sm:px-6 mt-4 empty:mt-0">
+      <%= render "shared/flash" %>
+    </div>
+
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8">
+      <%= yield %>
+    </main>
+
+    <footer class="border-t border-[#DCE2F0] dark:border-[#263259] py-5 text-center text-xs text-[#585858] dark:text-slate-400">
+      Zurex Seguros e Previdência • Espaço exclusivo do segurado <%= portal_client&.name %>
+    </footer>
+  </body>
+</html>

@@ -9,7 +9,7 @@ class SettingsAndPortabilityControllerTest < ActionDispatch::IntegrationTest
   test "shows and updates broker commission rates, protection multiple, and theme" do
     get settings_path
     assert_response :success
-    assert_select "h1", /Configurações e Dados/
+    assert_select "h1", /Configurações/
 
     patch settings_path, params: {
       user: {

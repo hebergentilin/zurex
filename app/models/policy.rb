@@ -30,6 +30,14 @@ class Policy < ApplicationRecord
     "annual" => 1
   }.freeze
 
+  ANNIVERSARY_STAGES = {
+    "upcoming" => "Próximos Aniversários",
+    "analyzing" => "Em Análise",
+    "contacted" => "Contato Feito",
+    "proposal" => "Revisão / Proposta",
+    "completed" => "Concluído"
+  }.freeze
+
   SUGGESTED_INSURERS = [
     "Prudential",
     "Porto Seguro",
@@ -74,6 +82,14 @@ class Policy < ApplicationRecord
     annual: "annual"
   }, validate: true
 
+  enum :anniversary_stage, {
+    upcoming: "upcoming",
+    analyzing: "analyzing",
+    contacted: "contacted",
+    proposal: "proposal",
+    completed: "completed"
+  }, prefix: :anniversary, validate: true
+
   monetize_cents :coverage_amount, :installment_amount
 
   before_validation :assign_client_owner
@@ -91,6 +107,7 @@ class Policy < ApplicationRecord
 
   scope :under_protection, -> { where(status: %w[active overdue]) }
   scope :operational, -> { where.not(status: "cancelled") }
+  scope :shared_for_portal, -> { where(shared_with_client: true).where.not(status: "cancelled") }
 
   def status_label
     STATUS_LABELS.fetch(status, status.to_s.humanize)
@@ -98,6 +115,10 @@ class Policy < ApplicationRecord
 
   def frequency_label
     FREQUENCY_LABELS.fetch(payment_frequency, payment_frequency.to_s.humanize)
+  end
+
+  def anniversary_stage_label
+    ANNIVERSARY_STAGES.fetch(anniversary_stage, anniversary_stage.to_s.humanize)
   end
 
   def under_protection?
@@ -170,6 +191,22 @@ class Policy < ApplicationRecord
     return nil unless effective_until.present?
 
     (effective_until - reference_date).to_i
+  end
+
+  def move_anniversary_stage!(new_stage, actor: user, reference_date: Date.current)
+    target_year = next_anniversary(reference_date)&.year || reference_date.year
+    update!(
+      anniversary_stage: new_stage,
+      anniversary_target_year: target_year,
+      anniversary_stage_updated_at: Time.current
+    )
+    if actor
+      policy_notes.create!(
+        user: actor,
+        kind: "status_change",
+        body: "Kanban de Aniversário movido para \"#{anniversary_stage_label}\"."
+      )
+    end
   end
 
   def recalculate_health_score!(reference_date = Date.current)

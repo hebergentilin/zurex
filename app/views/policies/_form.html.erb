@@ -129,10 +129,17 @@
       </div>
     </div>
 
-    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#585858] dark:text-slate-300">
-      <%= f.check_box :is_renewal, class: "rounded border-slate-300" %>
-      <span>Apólice já está em ciclo de renovação (usa percentual de renovação em vez de 1º ano)</span>
-    </label>
+    <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+      <label class="inline-flex items-center gap-2 text-xs font-medium text-[#585858] dark:text-slate-300">
+        <%= f.check_box :is_renewal, class: "rounded border-slate-300" %>
+        <span>Apólice já está em ciclo de renovação (usa percentual de renovação em vez de 1º ano)</span>
+      </label>
+
+      <label class="inline-flex items-center gap-2 text-xs font-bold text-[#323A6E] dark:text-indigo-300">
+        <%= f.check_box :shared_with_client, class: "rounded border-slate-300" %>
+        <span>Compartilhar esta apólice no Portal do Cliente</span>
+      </label>
+    </div>
   </section>
 
   <!-- 3. Beneficiários -->

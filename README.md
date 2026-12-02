@@ -4,19 +4,16 @@ Aplicação web responsiva em **Ruby on Rails 8.1** + **Hotwire (Turbo & Stimulu
 
 ## Funcionalidades Principais
 
-- **Painel Executivo**: Capital sob proteção, prêmio anualizado, comissão estimada por ano (50% no 1º ano e 5% na renovação, ajustáveis) e nota consolidada de saúde da carteira (`0–100`), com gráficos de prêmios previstos para os próximos 6 meses, distribuição por status e participação por seguradoras.
-- **Cadastro Completo**: Segurado (nascimento, renda anual e WhatsApp), seguradora, produto, vigência, capital segurado, parcela, periodicidade, **beneficiários** (com alerta dinâmico em tempo real quando a soma $\neq 100\%$) e **coberturas contratadas**.
-- **Acompanhamento de Parcelas e Saúde (`0–100`)**: Geração automática de parcelas, baixa instantânea via Turbo Stream, entrada e saída automática de atraso (`overdue`), histórico cronológico de anotações e detalhamento dos fatores da nota de saúde por apólice.
-- **Radar Priorizado**: Fila ordenada por urgência reunindo parcelas vencidas, fim de vigência próximo, parcelas a vencer, propostas paradas há $\ge 15$ dias, beneficiários inconsistentes, aniversário da apólice e aniversário do segurado.
-- **Lacuna de Proteção**: Compara o capital contratado atual com `renda anual × múltiplo configurável` (padrão `10×`), destacando quanto falta proteger e quais clientes abordar primeiro.
-- **Mensagens Prontas + WhatsApp**: Modelos prontos e editáveis para cobrança amigável, renovação, parabéns de aniversário e revisão de cobertura, com disparo via `wa.me` e registro automático no histórico.
-- **Portabilidade e Espaço Privado**: Autenticação multi-corretor isolada no PostgreSQL, exportação **CSV para Excel** (UTF-8 BOM) e exportação/importação de **Backup JSON**.
-- **Identidade Zurex**: Fonte `Ubuntu`, paleta institucional (`#323A6E`, `#F26B35`, `#585858`), modo claro/escuro e logotipo vetorial extraído do manual oficial (incluindo versão negativa no modo escuro e escudo simplificado).
-
-## Requisitos
-
-- Ruby `3.4.1` (definido em `.ruby-version`)
-- PostgreSQL `14+`
+- **Painel Executivo**: Capital sob proteção, prêmio anualizado, comissão estimada por ano (50% no 1º ano e 5% na renovação, ajustáveis) e nota consolidada de saúde da carteira (`0–100`), com gráficos de prêmios previstos (6 meses), distribuição por status e participação por seguradoras.
+- **Clientes, Portal do Cliente e RBAC (`admin`, `broker`, `client`)**:
+  - Papéis e matriz de permissões persistidos em banco (`roles`, `permissions`, `role_permissions`), preparados para customização dinâmica.
+  - Cadastro de clientes **manual** ou via **links compartilháveis com validade** (`/convite/:token` — tanto convite individual por cliente quanto auto-cadastro de novos clientes).
+  - **Portal do Cliente (`/portal`)** com layout dedicado, controle de ativo + **data de desativação automática (`deactivates_on`)** e visualização somente-leitura das apólices marcadas como compartilhadas (`1 login por Cliente PF`).
+  - **Lista de Atividades e Follow-ups por Cliente**: agendamento de próximos contatos (ligação, WhatsApp, reunião, revisão, pós-venda) com destaque de atraso e baixa instantânea via Turbo Stream.
+- **Cadastro e Acompanhamento de Apólices**: Segurado, seguradora, produto, vigência, capital, parcela, periodicidade, **beneficiários** (com alerta ao vivo quando a soma $\neq 100\%$), **coberturas contratadas**, geração/baixa de parcelas, entrada automática em atraso e nota de saúde `0–100`.
+- **Kanban de Aniversários das Apólices (`/anniversary_kanban`)**: Quadro interativo com Drag-and-Drop (Stimulus + Turbo Stream) nas etapas *Próximos Aniversários → Em Análise → Contato Feito → Revisão / Proposta → Concluído*.
+- **Radar Priorizado, Lacuna de Proteção & WhatsApp**: Fila de urgências da carteira, simulador `renda anual × múltiplo` e 4 templates prontos de WhatsApp.
+- **Portabilidade**: Exportação **CSV para Excel** (UTF-8 BOM) e exportação/importação de **Backup JSON**.
 
 ## Configuração e Execução
 
@@ -27,8 +24,9 @@ bin/rails db:seed
 bin/dev
 ```
 
-Acesse `http://localhost:3000`.
-- **Login demonstrativo (`db:seed`)**: `corretor@zurex.com.br` / `zurex123`
+Acesse `http://localhost:3000`:
+- **Admin / Corretor (`db:seed`)**: `corretor@zurex.com.br` / `zurex123`
+- **Portal do Cliente (`db:seed`)**: `mariana.ferreira@exemplo.com` / `cliente123`
 
 ## Testes e Cobertura (SimpleCov)
 

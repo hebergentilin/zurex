@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-controller="theme" data-theme-preference-value="system">
+  <head>
+    <title>Cadastro de Segurado — Zurex Seguros e Previdência</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="min-h-screen flex flex-col justify-between bg-[#F3F5FB] dark:bg-[#0D1224]">
+    <div class="max-w-xl w-full mx-auto px-4 py-10">
+      <div class="flex flex-col items-center text-center mb-6">
+        <%= render "shared/brand_logo", variant: :primary, css_class: "h-11 w-auto mb-2" %>
+        <span class="rounded-full bg-[#323A6E]/10 dark:bg-white/10 px-3 py-0.5 text-xs font-bold text-[#323A6E] dark:text-indigo-200">
+          Portal do Cliente Zurex
+        </span>
+      </div>
+
+      <%= render "shared/flash" %>
+      <%= yield %>
+    </div>
+
+    <footer class="py-5 text-center text-xs text-[#585858] dark:text-slate-400">
+      Ambiente seguro • Zurex Seguros e Previdência
+    </footer>
+  </body>
+</html>
