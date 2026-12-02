@@ -35,4 +35,13 @@ Capybara.default_max_wait_time = 8
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :zurex_headless_chrome
+
+  # Capybara's session reset doesn't reach the app's localStorage (theme, sidebar state), so one test's choices
+  # would leak into the next. Clear it while still on the app's origin: Rails resets the session in after_teardown,
+  # before any `teardown` block runs, so this has to happen here (after the failure screenshot is taken).
+  def before_teardown
+    super
+  ensure
+    page.execute_script("try { window.localStorage.clear(); window.sessionStorage.clear() } catch (e) {}")
+  end
 end

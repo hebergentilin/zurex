@@ -5,20 +5,25 @@ export default class extends Controller {
   static targets = ["label"]
 
   connect() {
-    this.mediaQuery = window.matchMedia("(prefers-color-scheme: dark)")
     this.boundMediaChange = () => this.applyTheme()
     this.mediaQuery.addEventListener("change", this.boundMediaChange)
     this.applyTheme()
   }
 
+  // Stimulus calls target callbacks before connect(), so nothing used here may depend on state set in connect().
   labelTargetConnected() {
     this.applyTheme()
   }
 
   disconnect() {
-    if (this.mediaQuery && this.boundMediaChange) {
+    if (this.boundMediaChange) {
       this.mediaQuery.removeEventListener("change", this.boundMediaChange)
     }
+  }
+
+  get mediaQuery() {
+    this._mediaQuery ||= window.matchMedia("(prefers-color-scheme: dark)")
+    return this._mediaQuery
   }
 
   toggle() {

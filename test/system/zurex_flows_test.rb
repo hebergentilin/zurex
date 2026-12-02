@@ -3,6 +3,22 @@ require "application_system_test_case"
 class ZurexFlowsTest < ApplicationSystemTestCase
   SCREENSHOT_DIR = Rails.root.join("tmp/walkthrough_shots")
 
+  test "theme toggle works for a user whose preference follows the system" do
+    users(:one).update!(theme_preference: "system")
+
+    visit new_session_path
+    fill_in "E-mail", with: users(:one).email_address
+    fill_in "Senha", with: "password"
+    click_button "Entrar na Carteira"
+    assert_text "CAPITAL SOB PROTEÇÃO"
+
+    # Headless Chrome reports a light color scheme: the label must be set on connect (it stayed "Tema" when it crashed).
+    assert_selector "[data-theme-target='label']", text: "Escuro"
+    click_button "theme_toggle_button"
+    assert_selector "[data-theme-target='label']", text: "Claro"
+    assert page.evaluate_script("document.documentElement.classList.contains('dark')")
+  end
+
   test "broker logs in, toggles dark mode, creates policy with beneficiary warning, pays installment via Hotwire, and uses Radar & WhatsApp" do
     visit new_session_path
     assert_text "Zurex Vida"
