@@ -21,7 +21,9 @@ proxy:
     path: /up
 
 registry:
-  server: localhost:5555
+  username: phpgentilin
+  password:
+    - KAMAL_REGISTRY_PASSWORD
 
 builder:
   arch: amd64
