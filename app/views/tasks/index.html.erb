@@ -1,0 +1,23 @@
+<% content_for :title, "Agenda — Zurex Vida" %>
+<% content_for :head do %>
+  <%# Completing a task redirects back to this page: morph it in place, keeping the scroll. %>
+  <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
+<% end %>
+
+<div class="space-y-5">
+  <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white">Agenda</h1>
+      <p class="text-sm text-[#585858] dark:text-slate-400">Tarefas ligadas a clientes, leads e apólices, com prazo e estimativa.</p>
+    </div>
+    <%= link_to "+ Nova tarefa", new_task_path(date: (@selected_day || @today).iso8601, return_to: request.fullpath),
+          data: { turbo_frame: "modal_frame" },
+          class: "self-start sm:self-auto whitespace-nowrap shrink-0 rounded-xl bg-[#F26B35] hover:bg-[#DC5A25] px-4 py-2.5 text-sm font-bold text-white shadow-xs" %>
+  </div>
+
+  <% if @view == "calendar" %>
+    <%= render "calendar" %>
+  <% else %>
+    <%= render "list" %>
+  <% end %>
+</div>

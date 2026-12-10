@@ -1,0 +1,91 @@
+<div class="flex flex-wrap items-center gap-3 rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-3.5 py-2.5">
+  <%= render "view_toggle" %>
+  <nav aria-label="Filtrar por situação" class="flex flex-wrap gap-1.5">
+    <% TasksController::FILTERS.each do |key, label| %>
+      <%= link_to "#{label} · #{@counts[key]}", tasks_path(view: "list", filter: key, q: @query.presence, kind: @kind),
+            aria: { current: ("page" if key == @filter) },
+            class: "rounded-full border px-3 py-1.5 text-xs font-bold #{key == @filter ? 'border-[#323A6E] bg-[#323A6E] text-white' : 'border-[#DCE2F0] dark:border-[#263259] text-[#585858] dark:text-slate-300 hover:text-[#323A6E]'}" %>
+    <% end %>
+  </nav>
+  <%= form_with url: tasks_path, method: :get, class: "flex flex-1 flex-wrap items-center gap-2 min-w-60", role: "search" do %>
+    <%= hidden_field_tag :view, "list" %>
+    <%= hidden_field_tag :filter, @filter %>
+    <%= label_tag :q, "Buscar tarefa, cliente, lead ou apólice", class: "sr-only" %>
+    <%= search_field_tag :q, @query, placeholder: "Buscar por tarefa, cliente, lead ou apólice",
+          class: "min-w-0 flex-1 rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3 py-2 text-sm" %>
+    <%= label_tag :kind, "Tipo", class: "sr-only" %>
+    <%= select_tag :kind, options_for_select(Task::KIND_LABELS.invert, @kind), include_blank: "Todos os tipos",
+          class: "rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-2.5 py-2 text-sm" %>
+    <%= submit_tag "Filtrar", name: nil, class: "rounded-xl border border-[#DCE2F0] dark:border-[#263259] px-3.5 py-2 text-xs font-bold text-[#323A6E] dark:text-white cursor-pointer hover:bg-[#F3F5FB] dark:hover:bg-white/5" %>
+  <% end %>
+</div>
+
+<div class="overflow-x-auto rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38]">
+  <table id="tasks_table" class="w-full min-w-[60rem] text-sm">
+    <thead class="bg-[#F8F9FD] dark:bg-[#0D1224] text-left text-[10px] font-bold uppercase tracking-wider text-[#6B7280] dark:text-slate-400">
+      <tr>
+        <th scope="col" class="w-[30%] px-4 py-3">Tarefa</th>
+        <th scope="col" class="w-[26%] px-4 py-3">Relacionada a</th>
+        <th scope="col" class="px-4 py-3">Prazo</th>
+        <th scope="col" class="px-4 py-3">Estimativa</th>
+        <th scope="col" class="px-4 py-3">Situação</th>
+        <th scope="col" class="px-4 py-3"><span class="sr-only">Ações</span></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-[#EEF0F6] dark:divide-[#263259]">
+      <% @tasks.each do |task| %>
+        <tr id="<%= dom_id(task, :row) %>" class="align-top hover:bg-[#F3F5FB]/60 dark:hover:bg-white/5">
+          <td class="px-4 py-3">
+            <div class="flex gap-3">
+              <%= render "tasks/toggle", task: task, return_to: request.fullpath %>
+              <div class="min-w-0 space-y-1">
+                <%= link_to task.title, edit_task_path(task, return_to: request.fullpath), data: { turbo_frame: "modal_frame" },
+                      class: "font-bold hover:underline #{task.open? ? 'text-slate-900 dark:text-white' : 'text-slate-400 line-through'}" %>
+                <div class="flex flex-wrap gap-1.5">
+                  <span class="rounded-md bg-[#323A6E]/10 dark:bg-white/10 px-2 py-0.5 text-[10px] font-bold text-[#323A6E] dark:text-indigo-200"><%= task.kind_label %></span>
+                  <% if task.priority_high? %>
+                    <span class="rounded-md bg-[#F26B35]/15 px-2 py-0.5 text-[10px] font-bold text-[#C2410C] dark:text-orange-300">Prioridade alta</span>
+                  <% end %>
+                  <% unless task.recurrence_none? %>
+                    <span class="rounded-md bg-slate-100 dark:bg-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300"><%= task.recurrence_label %></span>
+                  <% end %>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-3 text-[#585858] dark:text-slate-400">
+            <% if task.relation_lines.empty? %>
+              <span class="text-slate-400">Tarefa interna</span>
+            <% else %>
+              <% task.relation_lines.each do |label, text| %>
+                <p class="truncate"><strong class="text-slate-900 dark:text-white"><%= label %></strong>
+                  <% target = label == "Apólice" ? task.policy : (task.deal ? nil : task.client) %>
+                  <%= target ? link_to(text, target, class: "hover:underline", data: { turbo_frame: "_top" }) : text %>
+                </p>
+              <% end %>
+            <% end %>
+          </td>
+          <td class="px-4 py-3 whitespace-nowrap font-bold tabular-nums <%= task_due_classes(task) %>"><%= task_due_text(task, @today) %></td>
+          <td class="px-4 py-3 whitespace-nowrap text-[#585858] dark:text-slate-400"><%= task.estimate_label || "—" %></td>
+          <td class="px-4 py-3"><%= task_status_badge(task) %></td>
+          <td class="px-4 py-3">
+            <div class="flex justify-end gap-1.5">
+              <%= link_to edit_task_path(task, return_to: request.fullpath), data: { turbo_frame: "modal_frame" }, aria: { label: "Editar #{task.title}" },
+                    class: "inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE2F0] dark:border-[#263259] text-[#323A6E] dark:text-white hover:bg-[#F3F5FB] dark:hover:bg-white/5" do %>
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" d="M12 20h9"/><path stroke-linejoin="round" d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              <% end %>
+              <%= button_to task_path(task, return_to: request.fullpath), method: :delete, aria: { label: "Excluir #{task.title}" },
+                    form: { data: { turbo_confirm: "Excluir a tarefa \"#{task.title}\"?" } },
+                    class: "inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer" do %>
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+              <% end %>
+            </div>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <% if @tasks.empty? %>
+    <p class="p-8 text-center text-sm text-[#585858] dark:text-slate-400">Nenhuma tarefa encontrada.</p>
+  <% end %>
+</div>

@@ -7,6 +7,11 @@
       </p>
     </div>
 
+    <div class="flex shrink-0 flex-wrap md:flex-nowrap items-center gap-2">
+    <% if current_user.can?("crm.manage") %>
+      <%= link_to "Editar fases", crm_pipeline_path(CrmPipeline::RENEWALS),
+            class: "inline-flex items-center rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-3.5 py-2 text-xs font-bold text-[#323A6E] dark:text-white hover:bg-[#F3F5FB] dark:hover:bg-white/5" %>
+    <% end %>
     <%= form_with url: anniversary_kanban_path, method: :get, class: "flex items-center gap-2 bg-white dark:bg-[#161E38] border border-[#DCE2F0] dark:border-[#263259] rounded-xl px-3.5 py-2" do |f| %>
       <label for="window" class="text-xs font-bold text-[#585858] dark:text-slate-300">Janela:</label>
       <%= select_tag :window,
@@ -14,6 +19,7 @@
             onchange: "this.form.requestSubmit()",
             class: "rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] px-2.5 py-1 text-xs font-bold text-[#323A6E] dark:text-white" %>
     <% end %>
+    </div>
   </div>
 
   <%= render "anniversary_kanban/board", board: @board, window: @window %>

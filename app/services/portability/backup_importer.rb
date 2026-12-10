@@ -4,6 +4,15 @@ module Portability
 
     Result = Data.define(:clients_count, :policies_count)
 
+    # Backups before schema 3 stored the renewal stage as a fixed key.
+    LEGACY_RENEWAL_STAGES = {
+      "upcoming" => "Próximos Aniversários",
+      "analyzing" => "Em Análise",
+      "contacted" => "Contato Feito",
+      "proposal" => "Revisão / Proposta",
+      "completed" => "Concluído"
+    }.freeze
+
     def self.call(user, raw_json, replace_existing: false)
       new(user, raw_json, replace_existing: replace_existing).call
     end
@@ -21,12 +30,16 @@ module Portability
 
       ActiveRecord::Base.transaction do
         if @replace_existing
+          @user.tasks.destroy_all
+          @user.deals.destroy_all
           @user.policies.destroy_all
           @user.clients.destroy_all
         end
 
         import_settings!(data["settings"]) if data["settings"].is_a?(Hash)
 
+        imported_by_name = {}
+        @imported_policies_by_number = {}
         Array(data["clients"]).each do |client_data|
           client = @user.clients.create!(
             name: client_data.fetch("name"),
@@ -38,23 +51,28 @@ module Portability
             notes: client_data["notes"]
           )
           imported_clients += 1
+          imported_by_name[client.name] ||= client
 
+          # Backups before schema 4 kept the follow-ups inside each client.
           Array(client_data["activities"]).each do |act_data|
-            client.activities.create!(
-              user: @user,
-              title: act_data.fetch("title"),
-              kind: act_data.fetch("kind", "call"),
-              due_on: parse_date(act_data["due_on"]),
-              status: act_data.fetch("status", "pending"),
-              completed_at: act_data["completed_at"].present? ? Time.zone.parse(act_data["completed_at"]) : nil,
-              notes: act_data["notes"]
-            )
+            import_task!(act_data.merge("client_name" => nil), client: client)
           end
 
           Array(client_data["policies"]).each do |policy_data|
             import_policy!(client, policy_data)
             imported_policies += 1
           end
+        end
+
+        deals_by_title = {}
+        Array(data["deals"]).each do |deal_data|
+          deal = import_deal!(deal_data, imported_by_name)
+          deals_by_title[deal.title] ||= deal
+        end
+
+        Array(data["tasks"]).each do |task_data|
+          deal = deals_by_title[task_data["deal_title"]] if task_data["deal_title"].present?
+          import_task!(task_data, client: (imported_by_name[task_data["client_name"]] unless deal), deal: deal)
         end
       end
 
@@ -102,7 +120,7 @@ module Portability
         payment_frequency: policy_data.fetch("payment_frequency", "monthly"),
         is_renewal: ActiveModel::Type::Boolean.new.cast(policy_data["is_renewal"]) || false,
         shared_with_client: ActiveModel::Type::Boolean.new.cast(policy_data["shared_with_client"]) || false,
-        anniversary_stage: policy_data.fetch("anniversary_stage", "upcoming"),
+        crm_stage: renewal_stage_for(policy_data),
         anniversary_target_year: policy_data["anniversary_target_year"],
         commission_rate_override: policy_data["commission_rate_override"]
       )
@@ -148,6 +166,63 @@ module Portability
 
       policy.reload
       Policies::StatusSynchronizer.call(policy, actor: @user)
+      @imported_policies_by_number[policy.policy_number] ||= policy if policy.policy_number.present?
+      policy
+    end
+
+    def import_task!(task_data, client: nil, deal: nil)
+      policy = @imported_policies_by_number[task_data["policy_number"]] if task_data["policy_number"].present?
+      policy = nil if policy && (deal || (client && policy.client_id != client.id))
+
+      @user.tasks.create!(
+        title: task_data.fetch("title"),
+        notes: task_data["notes"],
+        kind: task_data["kind"].presence_in(Task::KIND_LABELS.keys) || "other",
+        status: task_data["status"].presence_in(Task::STATUS_LABELS.keys) || "pending",
+        priority: task_data["priority"].presence_in(Task::PRIORITY_LABELS.keys) || "medium",
+        client: client,
+        deal: deal,
+        policy: policy,
+        start_on: parse_date(task_data["start_on"]),
+        start_time: task_data["start_time"].presence,
+        due_on: parse_date(task_data["due_on"]) || parse_date(task_data["completed_at"]) || Date.current,
+        due_time: task_data["due_time"].presence,
+        estimate_minutes: task_data["estimate_minutes"],
+        reminder_minutes: task_data["reminder_minutes"].presence&.to_i.then { |m| m if Task::REMINDER_LABELS.key?(m) },
+        recurrence: task_data["recurrence"].presence_in(Task::RECURRENCE_LABELS.keys) || "none",
+        completed_at: task_data["completed_at"].present? ? Time.zone.parse(task_data["completed_at"]) : nil
+      )
+    end
+
+    def import_deal!(deal_data, clients_by_name)
+      stage = sales_stages[deal_data["crm_stage"]] || CrmPipeline.sales.first_stage
+      @user.deals.create!(
+        title: deal_data.fetch("title"),
+        client: clients_by_name[deal_data["client_name"]],
+        contact_name: deal_data["contact_name"].presence || (deal_data["client_name"] unless clients_by_name[deal_data["client_name"]]),
+        contact_phone: deal_data["contact_phone"],
+        contact_email: deal_data["contact_email"],
+        product_interest: deal_data["product_interest"],
+        estimated_premium_cents: deal_data.fetch("estimated_premium_cents", 0).to_i,
+        expected_close_on: parse_date(deal_data["expected_close_on"]),
+        crm_stage: stage,
+        closed_at: deal_data["closed_at"].present? ? Time.zone.parse(deal_data["closed_at"]) : nil,
+        notes: deal_data["notes"]
+      )
+    end
+
+    # Matched by name; unknown names (stages renamed or removed since the backup) fall in the first stage.
+    def renewal_stage_for(policy_data)
+      name = policy_data["crm_stage"].presence || LEGACY_RENEWAL_STAGES[policy_data["anniversary_stage"]]
+      renewal_stages[name]
+    end
+
+    def renewal_stages
+      @renewal_stages ||= CrmPipeline.renewals.stages.index_by(&:name)
+    end
+
+    def sales_stages
+      @sales_stages ||= CrmPipeline.sales.stages.index_by(&:name)
     end
 
     def parse_date(value)

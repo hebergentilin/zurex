@@ -1,6 +1,7 @@
 puts "Sincronizando RBAC Zurex Vida..."
 
 Rbac::Synchronizer.call!
+CrmPipeline.ensure_defaults!
 admin_role = Role.find_by!(key: "admin")
 client_role = Role.find_by!(key: "client")
 
@@ -66,7 +67,7 @@ unless broker.policies.exists?
     installment_amount_cents: 68_000,
     payment_frequency: "monthly",
     shared_with_client: true,
-    anniversary_stage: "analyzing"
+    crm_stage: CrmPipeline.renewals.stages.find_by(name: "Em Análise")
   )
   p1.beneficiaries.create!([
     { name: "Rafael Ferreira", relationship: "Cônjuge", percentage: 60 },
@@ -128,7 +129,7 @@ unless broker.policies.exists?
     payment_frequency: "quarterly",
     is_renewal: true,
     shared_with_client: true,
-    anniversary_stage: "contacted"
+    crm_stage: CrmPipeline.renewals.stages.find_by(name: "Contato Feito")
   )
   p3.beneficiaries.create!(name: "Helena Ribeiro Gomes", relationship: "Pai/Mãe", percentage: 100)
   p3.coverages.create!([
@@ -181,12 +182,32 @@ if first_client
     )
   end
 
-  unless first_client.activities.exists?
-    first_client.activities.create!([
-      { user: broker, title: "Apresentar revisão de cobertura familiar", kind: "review", due_on: today, status: "pending", notes: "Mostrar comparativo de 10× renda anual." },
-      { user: broker, title: "Confirmar recebimento da apólice no Portal", kind: "whatsapp", due_on: today - 2.days, status: "pending" }
-    ])
-  end
+end
+
+unless broker.deals.exists?
+  sales = CrmPipeline.sales.stages.index_by(&:name)
+  broker.deals.create!([
+    { title: "Vida para o casal recém-casado", contact_name: "Juliana e Pedro Alves", contact_phone: "(17) 99123-4567",
+      product_interest: "Seguro de Vida", estimated_premium: 2_400, expected_close_on: today + 20.days, crm_stage: sales["Lead"] },
+    { title: "Seguro do apartamento novo", client: first_client, contact_name: (first_client ? nil : "Cliente demonstração"), product_interest: "Seguro Residencial",
+      estimated_premium: 680, expected_close_on: today + 10.days, crm_stage: sales["Cotação"] },
+    { title: "Frota da clínica (3 veículos)", contact_name: "Clínica Bem Viver", contact_email: "contato@bemviver.example",
+      product_interest: "Seguro Auto", estimated_premium: 9_800, expected_close_on: today - 3.days, crm_stage: sales["Proposta enviada"] }
+  ].map { |attrs| attrs.compact })
+end
+
+# Agenda: tasks linked to a client (and a policy), to a lead of the funnel, and an internal one.
+unless broker.tasks.exists?
+  first_policy = first_client&.policies&.order(:id)&.first
+  lead = broker.deals.where(client_id: nil).order(:id).first
+  broker.tasks.create!([
+    { title: "Apresentar revisão de cobertura familiar", kind: "review", client: first_client, policy: first_policy,
+      due_on: today, start_on: today, start_time: "10:00", due_time: "11:00", estimate_minutes: 60, priority: "high",
+      notes: "Mostrar comparativo de 10× renda anual.", reminder_minutes: 30 },
+    { title: "Confirmar recebimento da apólice no Portal", kind: "whatsapp", client: first_client, due_on: today - 2.days, estimate_minutes: 10 },
+    { title: "Enviar cotação de vida para o casal", kind: "email", deal: lead, due_on: today + 1.day, due_time: "18:00", estimate_minutes: 30 },
+    { title: "Conferir comissões do mês", kind: "other", due_on: today.end_of_month, estimate_minutes: 90, recurrence: "monthly" }
+  ].map { |attrs| attrs.compact })
 end
 
 unless broker.client_registration_links.self_signup.exists?

@@ -1,0 +1,57 @@
+<%# locals: (pipeline:) %>
+<% stages = pipeline.stages.reload.to_a %>
+<% counts = pipeline.card_counts %>
+<div id="pipeline_stages" class="space-y-6">
+  <section aria-labelledby="board_preview_title" class="space-y-2.5">
+    <h2 id="board_preview_title" class="text-[11px] font-bold uppercase tracking-widest text-[#585858] dark:text-slate-400">Prévia do quadro</h2>
+    <div class="grid gap-2 overflow-x-auto pb-1" style="grid-template-columns: repeat(<%= stages.size %>, minmax(7rem, 1fr))">
+      <% stages.each do |stage| %>
+        <div class="min-w-0 rounded-xl border border-t-4 border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-3 py-2" style="border-top-color: <%= stage.color %>">
+          <p class="truncate text-[11px] font-bold uppercase tracking-wide text-[#323A6E] dark:text-white" title="<%= stage.name %>"><%= stage.name %></p>
+          <p class="text-[11px] text-[#585858] dark:text-slate-400 tabular-nums"><%= pluralize(counts.fetch(stage.id, 0), "card", plural: "cards") %></p>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section aria-label="Fases do funil" class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] shadow-xs overflow-hidden">
+    <ol id="stages_<%= pipeline.key %>" class="divide-y divide-[#DCE2F0] dark:divide-[#263259]"
+        data-controller="sortable"
+        data-sortable-handle-value=".js-stage-handle"
+        data-sortable-resource-name-value="crm_stage"
+        data-sortable-response-kind-value="turbo-stream">
+      <% stages.each_with_index do |stage, index| %>
+        <% cards = counts.fetch(stage.id, 0) %>
+        <li id="crm_stage_<%= stage.id %>" data-sortable-update-url="<%= reorder_crm_stage_path(stage) %>"
+            class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:grid lg:grid-cols-[2rem_1.5rem_minmax(0,1fr)_9rem_6rem_5rem_auto] lg:gap-3 bg-white dark:bg-[#161E38]">
+          <button type="button" class="js-stage-handle inline-flex h-11 w-8 items-center justify-center rounded-md text-slate-400 hover:text-[#323A6E] dark:hover:text-white cursor-grab active:cursor-grabbing"
+                  title="Arrastar para reordenar" aria-label="Arrastar <%= stage.name %> para reordenar">
+            <svg width="14" height="20" viewBox="0 0 14 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg>
+          </button>
+          <span class="w-6 text-center text-sm font-bold tabular-nums text-[#585858] dark:text-slate-400"><%= index + 1 %></span>
+          <span class="flex min-w-0 flex-1 items-center gap-2.5">
+            <span class="h-3 w-3 shrink-0 rounded-full" style="background-color: <%= stage.color %>" aria-hidden="true"></span>
+            <span class="truncate text-[15px] font-bold text-slate-900 dark:text-white"><%= stage.name %></span>
+          </span>
+          <span><span class="inline-block rounded-full px-2.5 py-1 text-xs font-bold <%= crm_outcome_badge_classes(stage.outcome) %>"><%= stage.outcome_label %></span></span>
+          <span class="text-sm text-[#585858] dark:text-slate-400 tabular-nums"><%= pluralize(cards, "card", plural: "cards") %></span>
+          <span>
+            <% if index.zero? %>
+              <span class="rounded-md bg-[#323A6E]/10 dark:bg-white/10 px-2 py-0.5 text-[11px] font-bold text-[#323A6E] dark:text-indigo-200" title="Onde os novos cards entram">Entrada</span>
+            <% end %>
+          </span>
+          <span class="ml-auto flex items-center gap-2">
+            <%= link_to "Editar", edit_crm_stage_path(stage), data: { turbo_frame: "modal_frame" },
+                  aria: { label: "Editar #{stage.name}" },
+                  class: "inline-flex h-10 items-center rounded-lg border border-[#DCE2F0] dark:border-[#263259] px-4 text-sm font-bold text-[#323A6E] dark:text-white hover:bg-[#F3F5FB] dark:hover:bg-white/5" %>
+            <%= link_to confirm_destroy_crm_stage_path(stage), data: { turbo_frame: "modal_frame" },
+                  title: "Excluir", aria: { label: "Excluir #{stage.name}" },
+                  class: "inline-flex h-10 w-11 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10" do %>
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+            <% end %>
+          </span>
+        </li>
+      <% end %>
+    </ol>
+  </section>
+</div>

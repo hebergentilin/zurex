@@ -7,6 +7,10 @@ default: &default
     class: Users::DeactivateExpiredAccessJob
     queue: default
     schedule: every day at 1am
+  task_reminders:
+    class: Tasks::SendRemindersJob
+    queue: default
+    schedule: every 5 minutes
 
 development:
   <<: *default

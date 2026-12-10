@@ -1,0 +1,11 @@
+<p>Olá, <%= @user.name.split.first %>!</p>
+<p>Lembrete da sua Agenda no Zurex Vida:</p>
+<p style="font-size: 16px"><strong><%= @task.title %></strong> (<%= @task.kind_label %>)</p>
+<ul>
+  <li>Quando: <%= I18n.l(@task.calendar_on) %><%= " às #{@task.time_label}" unless @task.all_day? %></li>
+  <li>Prazo: <%= I18n.l(@task.due_on) %><%= " às #{@task.due_time.strftime('%H:%M')}" if @task.due_time %></li>
+  <% if @task.estimate_minutes %><li>Estimativa: <%= @task.estimate_label %></li><% end %>
+  <% @task.relation_lines.each do |label, text| %><li><%= label %>: <%= text %></li><% end %>
+</ul>
+<% if @task.notes.present? %><p><%= simple_format(@task.notes) %></p><% end %>
+<p><%= link_to "Abrir a Agenda", tasks_url(view: "calendar", month: @task.calendar_on.strftime("%Y-%m"), day: @task.calendar_on.iso8601) %></p>

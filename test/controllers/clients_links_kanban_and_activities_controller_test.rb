@@ -153,35 +153,9 @@ class ClientsLinksKanbanAndActivitiesControllerTest < ActionDispatch::Integratio
     assert_response :gone
   end
 
-  test "broker manages client follow-up activities via turbo_stream" do
-    client = clients(:mariana)
-
-    assert_difference("client.activities.count", 1) do
-      post client_activities_path(client), params: {
-        client_activity: {
-          title: "Apresentar proposta de majoração",
-          kind: "meeting",
-          due_on: (Date.current + 2.days).iso8601,
-          notes: "Reunião online às 15h"
-        }
-      }, as: :turbo_stream
-    end
-    assert_response :success
-
-    act = client.activities.order(:id).last
-    patch toggle_status_client_activity_path(client, act), as: :turbo_stream
-    assert_response :success
-    assert act.reload.completed?
-
-    assert_difference("client.activities.count", -1) do
-      delete client_activity_path(client, act), as: :turbo_stream
-    end
-    assert_response :success
-  end
-
   test "broker views anniversary kanban and moves policy across stages via turbo_stream" do
     policy = policies(:healthy_active)
-    policy.update!(effective_from: Date.current - 1.year + 25.days, anniversary_stage: "upcoming")
+    policy.update!(effective_from: Date.current - 1.year + 25.days, crm_stage: nil)
 
     get anniversary_kanban_path(window: "60")
     assert_response :success
@@ -189,14 +163,22 @@ class ClientsLinksKanbanAndActivitiesControllerTest < ActionDispatch::Integratio
     assert_match "Mariana Costa", response.body
 
     patch move_policy_anniversary_kanban_path(policy_id: policy.id),
-      params: { stage: "contacted", window: "60" },
+      params: { stage: crm_stages(:renewals_3).id, window: "60" },
       as: :turbo_stream
     assert_response :success
-    assert_equal "contacted", policy.reload.anniversary_stage
+    assert_equal crm_stages(:renewals_3), policy.reload.crm_stage
+    assert_match "Contato Feito", policy.policy_notes.first.body
 
     patch move_policy_anniversary_kanban_path(policy_id: policy.id),
       params: { stage: "invalid_stage" },
       as: :turbo_stream
     assert_response :unprocessable_entity
+
+    # A stage of the sales funnel is not a renewals column.
+    patch move_policy_anniversary_kanban_path(policy_id: policy.id),
+      params: { stage: crm_stages(:sales_1).id },
+      as: :turbo_stream
+    assert_response :unprocessable_entity
+    assert_equal crm_stages(:renewals_3), policy.reload.crm_stage
   end
 end

@@ -1,0 +1,23 @@
+lead_one:
+  user: one
+  crm_stage: sales_1
+  title: Vida para o casal
+  contact_name: Juliana Alves
+  contact_phone: "(17) 99123-4567"
+  product_interest: Seguro de Vida
+  estimated_premium_cents: 240000
+
+client_quote:
+  user: one
+  crm_stage: sales_3
+  client: mariana
+  title: Seguro do apartamento
+  product_interest: Seguro Residencial
+  estimated_premium_cents: 68000
+
+broker_lead:
+  user: two
+  crm_stage: sales_2
+  title: Frota da clínica
+  contact_name: Clínica Bem Viver
+  estimated_premium_cents: 980000

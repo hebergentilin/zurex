@@ -29,12 +29,18 @@ module ApplicationHelper
   def current_section_title
     if nav_tab_active?(:dashboard)
       "Painel Executivo"
+    elsif nav_tab_active?(:agenda)
+      "Agenda"
     elsif nav_tab_active?(:clients)
       "Clientes & Portal"
     elsif nav_tab_active?(:policies)
       "Apólices de Vida"
     elsif nav_tab_active?(:kanban)
       "Kanban de Aniversários"
+    elsif nav_tab_active?(:deals)
+      "Funil de Vendas"
+    elsif nav_tab_active?(:crm_stages)
+      "Fases do CRM"
     elsif nav_tab_active?(:radar)
       "Radar de Ações"
     elsif nav_tab_active?(:protection)
@@ -53,9 +59,12 @@ module ApplicationHelper
   def nav_tab_active?(section)
     case section
     when :dashboard then controller_name == "dashboard"
-    when :clients then controller_name.in?(%w[clients client_portal_accesses client_activities client_registration_links])
+    when :agenda then controller_name == "tasks"
+    when :clients then controller_name.in?(%w[clients client_portal_accesses client_registration_links])
     when :policies then controller_name.in?(%w[policies installments policy_notes])
     when :kanban then controller_name == "anniversary_kanban"
+    when :deals then controller_name == "deals"
+    when :crm_stages then controller_path.in?(%w[crm/pipelines crm/stages])
     when :radar then controller_name == "radar"
     when :protection then controller_name == "protection_gaps"
     when :settings then controller_name == "settings"
@@ -98,6 +107,27 @@ module ApplicationHelper
         end,
         (tag.span(badge, title: badge_title, class: "inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[11px] font-bold leading-none tabular-nums lg:sidebar-collapsed:hidden #{badge_classes}") if show_badge)
       ])
+    end
+  end
+
+  CRM_BOARD_XL_COLUMNS = {
+    1 => "xl:grid-cols-1", 2 => "xl:grid-cols-2", 3 => "xl:grid-cols-3", 4 => "xl:grid-cols-4", 5 => "xl:grid-cols-5"
+  }.freeze
+
+  # Up to five stages fill the width; more stages scroll sideways with fixed-width columns.
+  def crm_board_grid_classes(stage_count)
+    if stage_count <= 5
+      "grid grid-cols-1 md:grid-cols-3 #{CRM_BOARD_XL_COLUMNS.fetch([ stage_count, 1 ].max)} gap-4 items-start"
+    else
+      "grid grid-flow-col auto-cols-[minmax(16rem,1fr)] gap-4 items-start overflow-x-auto pb-3"
+    end
+  end
+
+  def crm_outcome_badge_classes(outcome)
+    case outcome.to_s
+    when "won" then "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
+    when "lost" then "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300"
+    else "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300"
     end
   end
 

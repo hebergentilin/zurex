@@ -5,17 +5,25 @@
       items: [
         { label: "Painel Executivo", path: root_path, tab: :dashboard, permission: "dashboard.view", icon: :dashboard },
         { label: "Radar de Ações", path: radar_path, tab: :radar, permission: "radar.view", icon: :radar,
-          badge: radar_alert_count, badge_classes: "bg-[#F26B35] text-white", dot_classes: "bg-[#F26B35]" }
+          badge: radar_alert_count, badge_classes: "bg-[#F26B35] text-white", dot_classes: "bg-[#F26B35]" },
+        { label: "Agenda", path: tasks_path, tab: :agenda, permission: "activities.manage", icon: :agenda,
+          badge: agenda_alert_count, badge_title: "Tarefas para hoje ou atrasadas",
+          badge_classes: "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300", dot_classes: "bg-amber-400" }
       ]
     },
     {
       title: "Carteira",
       items: [
-        { label: "Clientes & Follow-ups", path: clients_path, tab: :clients, permission: "clients.manage", icon: :clients,
-          badge: pending_followups_count, badge_title: "Follow-ups para hoje ou atrasados",
-          badge_classes: "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300", dot_classes: "bg-amber-400" },
-        { label: "Apólices", path: policies_path, tab: :policies, permission: "policies.manage", icon: :policies },
-        { label: "Kanban Aniversários", path: anniversary_kanban_path, tab: :kanban, permission: "kanban.manage", icon: :kanban }
+        { label: "Clientes & Follow-ups", path: clients_path, tab: :clients, permission: "clients.manage", icon: :clients },
+        { label: "Apólices", path: policies_path, tab: :policies, permission: "policies.manage", icon: :policies }
+      ]
+    },
+    {
+      title: "CRM",
+      items: [
+        { label: "Funil de Vendas", path: deals_path, tab: :deals, permission: "deals.manage", icon: :deals },
+        { label: "Kanban Aniversários", path: anniversary_kanban_path, tab: :kanban, permission: "kanban.manage", icon: :kanban },
+        { label: "Fases do CRM", path: crm_pipelines_path, tab: :crm_stages, permission: "crm.manage", icon: :crm_stages }
       ]
     },
     {

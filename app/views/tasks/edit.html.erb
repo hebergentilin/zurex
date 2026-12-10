@@ -1,0 +1,4 @@
+<%= render layout: "shared/modal", locals: { title: "Editar tarefa", size_classes: "max-w-3xl",
+      subtitle: "Criada em #{I18n.l(@task.created_at.to_date)}#{" · concluída em #{I18n.l(@task.completed_at.to_date)}" if @task.completed_at}" } do %>
+  <%= render "form", task: @task, clients: @clients, deals: @deals, policies: @policies, return_to: @return_to %>
+<% end %>

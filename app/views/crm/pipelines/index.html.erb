@@ -1,0 +1,43 @@
+<% content_for :title, "Fases do CRM" %>
+
+<div class="max-w-5xl mx-auto space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white">Fases do CRM</h1>
+    <p class="text-sm text-[#585858] dark:text-slate-400">Escolha o funil para configurar suas fases. As fases valem para toda a equipe.</p>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    <% @pipelines.each do |pipeline| %>
+      <% total_cards = pipeline.card_counts.values.sum %>
+      <%= link_to crm_pipeline_path(pipeline), id: "pipeline_card_#{pipeline.key}",
+            class: "group flex flex-col gap-4 rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs hover:border-[#323A6E]/50 dark:hover:border-white/30 transition" do %>
+        <div>
+          <h2 class="text-lg font-bold text-[#323A6E] dark:text-white">Funil de <%= pipeline.name %></h2>
+          <p class="text-sm text-[#585858] dark:text-slate-400"><%= pipeline.description %></p>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex gap-1 h-2.5" aria-hidden="true">
+            <% pipeline.stages.each do |stage| %>
+              <span class="flex-1 rounded" style="background-color: <%= stage.color %>"></span>
+            <% end %>
+          </div>
+          <ul class="flex flex-wrap gap-x-3 gap-y-1.5" aria-label="Fases">
+            <% pipeline.stages.each do |stage| %>
+              <li class="inline-flex items-center gap-1.5 text-xs text-[#585858] dark:text-slate-300">
+                <span class="h-2 w-2 rounded-full" style="background-color: <%= stage.color %>" aria-hidden="true"></span><%= stage.name %>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+
+        <div class="mt-auto flex items-center justify-between gap-3 pt-4 border-t border-[#DCE2F0] dark:border-[#263259] text-sm font-bold">
+          <span class="text-[#585858] dark:text-slate-400">
+            <%= pluralize(pipeline.stages.size, "fase", plural: "fases") %> · <%= total_cards %> <%= pipeline.card_noun(total_cards) %>
+          </span>
+          <span class="text-[#323A6E] dark:text-indigo-300 group-hover:underline">Configurar fases →</span>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+</div>

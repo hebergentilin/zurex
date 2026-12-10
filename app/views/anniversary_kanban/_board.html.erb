@@ -1,14 +1,18 @@
-<div id="anniversary_kanban_board" data-controller="kanban" data-kanban-window-value="<%= window %>" class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-4 items-start">
-  <% board.columns.each do |stage_key, column| %>
+<% stage_options = board.columns.map { |column| [ column[:stage].name, column[:stage].id ] } %>
+<div id="anniversary_kanban_board" data-controller="kanban" data-kanban-window-value="<%= window %>" class="<%= crm_board_grid_classes(board.columns.size) %>">
+  <% board.columns.each do |column| %>
+    <% stage = column[:stage] %>
     <section
-      id="kanban_column_<%= stage_key %>"
-      data-stage="<%= stage_key %>"
+      id="kanban_column_<%= stage.id %>"
+      data-stage="<%= stage.id %>"
       data-action="dragover->kanban#dragOver dragleave->kanban#dragLeave drop->kanban#drop"
-      class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white/80 dark:bg-[#161E38] p-3.5 shadow-xs min-h-[420px] flex flex-col gap-3 transition">
+      style="border-top-color: <%= stage.color %>"
+      class="rounded-2xl border border-t-4 border-[#DCE2F0] dark:border-[#263259] bg-white/80 dark:bg-[#161E38] p-3.5 shadow-xs min-h-[420px] flex flex-col gap-3 transition">
 
       <div class="flex items-center justify-between px-1 pb-2 border-b border-[#DCE2F0] dark:border-[#263259]">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-[#323A6E] dark:text-white">
-          <%= column[:label] %>
+        <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#323A6E] dark:text-white">
+          <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background-color: <%= stage.color %>" aria-hidden="true"></span>
+          <%= stage.name %>
         </h2>
         <span class="rounded-full bg-[#323A6E]/10 dark:bg-white/10 px-2 py-0.5 text-xs font-bold text-[#323A6E] dark:text-indigo-200 tabular-nums">
           <%= column[:cards].size %>
@@ -27,7 +31,7 @@
               draggable="true"
               data-move-url="<%= move_policy_anniversary_kanban_path(policy_id: card.policy.id) %>"
               data-action="dragstart->kanban#dragStart dragend->kanban#dragEnd"
-              class="cursor-grab active:cursor-grabbing rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] p-3.5 space-y-2.5 shadow-2xs hover:border-[#323A6E]/50 transition">
+              class="relative cursor-grab active:cursor-grabbing rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] p-3.5 space-y-2.5 shadow-2xs hover:border-[#323A6E]/50 transition">
 
               <div class="flex items-center justify-between gap-2">
                 <span class="rounded-md px-2 py-0.5 text-[11px] font-bold tabular-nums <%= card.days_until <= 15 ? 'bg-[#F26B35]/15 text-[#F26B35]' : 'bg-[#323A6E]/10 text-[#323A6E] dark:bg-white/10 dark:text-indigo-200' %>">
@@ -53,7 +57,7 @@
                   <%= hidden_field_tag :window, window %>
                   <label for="stage_select_<%= card.policy.id %>" class="sr-only">Mover etapa</label>
                   <%= select_tag :stage,
-                        options_for_select(Policy::ANNIVERSARY_STAGES.map { |k, v| [v, k] }, card.stage),
+                        options_for_select(stage_options, card.stage),
                         id: "stage_select_#{card.policy.id}",
                         onchange: "this.form.requestSubmit()",
                         class: "w-full rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-2 py-1 text-[11px] font-medium" %>

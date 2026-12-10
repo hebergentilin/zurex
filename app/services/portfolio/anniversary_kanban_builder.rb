@@ -17,7 +17,7 @@ module Portfolio
       :stage
     )
 
-    Board = Data.define(:window_key, :columns, :total_cards)
+    Board = Data.define(:window_key, :pipeline, :columns, :total_cards)
 
     def self.call(user, window: "90", reference_date: Date.current)
       new(user, window: window, reference_date: reference_date).call
@@ -30,6 +30,10 @@ module Portfolio
     end
 
     def call
+      @pipeline = CrmPipeline.renewals
+      @stages = @pipeline.stages.to_a
+      @stage_ids = @stages.map(&:id)
+
       policies = @user.policies
         .where(status: %w[active overdue expired])
         .where.not(effective_from: nil)
@@ -39,15 +43,11 @@ module Portfolio
       cards = policies.filter_map { |policy| build_card(policy) }
       cards.sort_by! { |c| [ c.days_until, c.client.name ] }
 
-      columns = Policy::ANNIVERSARY_STAGES.each_with_object({}) do |(stage_key, stage_label), memo|
-        memo[stage_key] = {
-          key: stage_key,
-          label: stage_label,
-          cards: cards.select { |c| c.stage == stage_key }
-        }
+      columns = @stages.map do |stage|
+        { stage: stage, cards: cards.select { |c| c.stage == stage.id } }
       end
 
-      Board.new(window_key: @window_key, columns: columns, total_cards: cards.size)
+      Board.new(window_key: @window_key, pipeline: @pipeline, columns: columns, total_cards: cards.size)
     end
 
     private
@@ -75,13 +75,14 @@ module Portfolio
       )
     end
 
+    # Stage id of the card. A card from a past anniversary cycle goes back to the first stage.
     def normalized_stage_for(policy, target_year)
       if policy.anniversary_target_year.present? && policy.anniversary_target_year < target_year
-        policy.update_columns(anniversary_stage: "upcoming", anniversary_target_year: target_year)
-        return "upcoming"
+        policy.update_columns(crm_stage_id: nil, anniversary_target_year: target_year)
+        return @stage_ids.first
       end
 
-      policy.anniversary_stage
+      @stage_ids.include?(policy.crm_stage_id) ? policy.crm_stage_id : @stage_ids.first
     end
   end
 end

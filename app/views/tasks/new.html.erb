@@ -1,0 +1,3 @@
+<%= render layout: "shared/modal", locals: { title: "Nova tarefa", size_classes: "max-w-3xl" } do %>
+  <%= render "form", task: @task, clients: @clients, deals: @deals, policies: @policies, return_to: @return_to %>
+<% end %>

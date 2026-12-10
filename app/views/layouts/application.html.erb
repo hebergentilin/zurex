@@ -28,6 +28,7 @@
 
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
+    <%= yield :head %>
   </head>
 
   <body data-controller="theme" data-theme-preference-value="<%= current_user&.theme_preference || 'system' %>" class="min-h-screen selection:bg-[#F26B35]/20 selection:text-[#323A6E] dark:selection:text-white">

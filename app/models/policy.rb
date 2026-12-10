@@ -30,14 +30,6 @@ class Policy < ApplicationRecord
     "annual" => 1
   }.freeze
 
-  ANNIVERSARY_STAGES = {
-    "upcoming" => "Próximos Aniversários",
-    "analyzing" => "Em Análise",
-    "contacted" => "Contato Feito",
-    "proposal" => "Revisão / Proposta",
-    "completed" => "Concluído"
-  }.freeze
-
   SUGGESTED_INSURERS = [
     "Prudential",
     "Porto Seguro",
@@ -53,11 +45,14 @@ class Policy < ApplicationRecord
 
   belongs_to :user
   belongs_to :client
+  # Column of the renewals funnel (Kanban de Aniversários); nil means its first stage.
+  belongs_to :crm_stage, optional: true
 
   has_many :beneficiaries, -> { order(:id) }, dependent: :destroy, inverse_of: :policy
   has_many :coverages, -> { order(:id) }, class_name: "PolicyCoverage", dependent: :destroy, inverse_of: :policy
   has_many :installments, -> { order(:number) }, dependent: :destroy, inverse_of: :policy
   has_many :policy_notes, -> { order(created_at: :desc, id: :desc) }, dependent: :destroy, inverse_of: :policy
+  has_many :tasks, dependent: :nullify
 
   accepts_nested_attributes_for :client, update_only: true
   accepts_nested_attributes_for :beneficiaries,
@@ -82,14 +77,6 @@ class Policy < ApplicationRecord
     annual: "annual"
   }, validate: true
 
-  enum :anniversary_stage, {
-    upcoming: "upcoming",
-    analyzing: "analyzing",
-    contacted: "contacted",
-    proposal: "proposal",
-    completed: "completed"
-  }, prefix: :anniversary, validate: true
-
   monetize_cents :coverage_amount, :installment_amount
 
   before_validation :assign_client_owner
@@ -104,6 +91,7 @@ class Policy < ApplicationRecord
   validates :health_score, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }
   validates :effective_from, presence: true, if: -> { active? || overdue? || expired? }
   validate :effective_until_not_before_effective_from
+  validate :crm_stage_in_renewals_funnel
 
   scope :under_protection, -> { where(status: %w[active overdue]) }
   scope :operational, -> { where.not(status: "cancelled") }
@@ -117,8 +105,12 @@ class Policy < ApplicationRecord
     FREQUENCY_LABELS.fetch(payment_frequency, payment_frequency.to_s.humanize)
   end
 
+  def renewal_stage
+    crm_stage || CrmPipeline.renewals.first_stage
+  end
+
   def anniversary_stage_label
-    ANNIVERSARY_STAGES.fetch(anniversary_stage, anniversary_stage.to_s.humanize)
+    renewal_stage&.name
   end
 
   def under_protection?
@@ -196,7 +188,7 @@ class Policy < ApplicationRecord
   def move_anniversary_stage!(new_stage, actor: user, reference_date: Date.current)
     target_year = next_anniversary(reference_date)&.year || reference_date.year
     update!(
-      anniversary_stage: new_stage,
+      crm_stage: new_stage,
       anniversary_target_year: target_year,
       anniversary_stage_updated_at: Time.current
     )
@@ -236,6 +228,12 @@ class Policy < ApplicationRecord
     if effective_until < effective_from
       errors.add(:effective_until, "deve ser posterior ou igual ao início da vigência")
     end
+  end
+
+  def crm_stage_in_renewals_funnel
+    return if crm_stage.nil? || crm_stage.pipeline.renewals?
+
+    errors.add(:crm_stage, "não pertence ao funil de Renovações")
   end
 
   def safe_date_in_year(date, year)

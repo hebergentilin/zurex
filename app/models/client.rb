@@ -4,8 +4,12 @@ class Client < ApplicationRecord
   belongs_to :user
   has_many :policies, dependent: :destroy
   has_one :portal_user, class_name: "User", foreign_key: :client_id, dependent: :destroy, inverse_of: :client_profile
-  has_many :activities, class_name: "ClientActivity", dependent: :destroy, inverse_of: :client
+  has_many :tasks, dependent: :destroy, inverse_of: :client
   has_many :registration_links, class_name: "ClientRegistrationLink", dependent: :destroy
+  # Deals outlive the client record: they go back to being leads under the client's name.
+  has_many :deals, dependent: nil
+
+  before_destroy :turn_deals_into_leads
 
   monetize_cents :annual_income
 
@@ -57,6 +61,14 @@ class Client < ApplicationRecord
   end
 
   private
+
+  def turn_deals_into_leads
+    deals.update_all([
+      "contact_name = COALESCE(NULLIF(contact_name, ''), ?), contact_phone = COALESCE(NULLIF(contact_phone, ''), ?), " \
+      "contact_email = COALESCE(NULLIF(contact_email, ''), ?), client_id = NULL, updated_at = ?",
+      name, phone, email, Time.current
+    ])
+  end
 
   def birthday_in_year(year)
     if Date.valid_date?(year, birth_date.month, birth_date.day)

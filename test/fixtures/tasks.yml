@@ -1,0 +1,38 @@
+mariana_review:
+  user: one
+  client: mariana
+  policy: healthy_active
+  title: Revisão da carteira da Mariana
+  kind: review
+  priority: high
+  status: pending
+  start_on: <%= Date.current %>
+  start_time: "10:00"
+  due_on: <%= Date.current %>
+  due_time: "23:59"
+  estimate_minutes: 60
+
+lead_call:
+  user: one
+  deal: lead_one
+  title: Ligar para a Juliana
+  kind: call
+  status: pending
+  due_on: <%= Date.current - 2.days %>
+  estimate_minutes: 20
+
+internal_done:
+  user: one
+  title: Conferir comissões
+  kind: other
+  status: completed
+  due_on: <%= Date.current - 1.day %>
+  completed_at: <%= 1.day.ago.to_fs(:db) %>
+
+other_broker_task:
+  user: two
+  client: other_broker_client
+  title: Tarefa do outro corretor
+  kind: call
+  status: pending
+  due_on: <%= Date.current + 1.day %>

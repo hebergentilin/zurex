@@ -36,7 +36,8 @@ export default class extends Controller {
     if (!moveUrl || !targetStage) return
 
     const csrfToken = document.querySelector("meta[name='csrf-token']")?.content
-    const body = new URLSearchParams({ stage: targetStage, window: this.windowValue || "90" })
+    const body = new URLSearchParams({ stage: targetStage })
+    if (this.windowValue) body.append("window", this.windowValue)
 
     const response = await fetch(moveUrl, {
       method: "PATCH",

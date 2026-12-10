@@ -11,10 +11,12 @@ Rails.application.routes.draw do
 
   resources :clients do
     resource :portal_access, only: %i[create update destroy], controller: "client_portal_accesses"
-    resources :activities, only: %i[create destroy], controller: "client_activities" do
-      member do
-        patch :toggle_status
-      end
+  end
+
+  # Agenda: tasks in a month calendar or a list; create and edit open in a modal.
+  resources :tasks, path: "agenda", except: :show do
+    member do
+      patch :toggle
     end
   end
 
@@ -34,6 +36,24 @@ Rails.application.routes.draw do
 
   resource :anniversary_kanban, only: :show, controller: "anniversary_kanban" do
     patch "policies/:policy_id/move", action: :move, as: :move_policy
+  end
+
+  resources :deals, except: :show do
+    member do
+      patch :move
+    end
+  end
+
+  # Fases do CRM: the list of funnels, one page per funnel, and its stages edited in a modal.
+  namespace :crm do
+    resources :pipelines, only: %i[index show], param: :key, path: "funis" do
+      resources :stages, only: %i[new create edit update destroy], path: "fases", shallow: true do
+        member do
+          get :confirm_destroy
+          patch :reorder
+        end
+      end
+    end
   end
 
   resource :radar, only: :show, controller: "radar"

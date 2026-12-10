@@ -1,0 +1,9 @@
+renewals:
+  key: renewals
+  name: Renovações
+  position: 1
+
+sales:
+  key: sales
+  name: Vendas
+  position: 2

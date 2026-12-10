@@ -7,7 +7,7 @@ class ApplicationController < ActionController::Base
 
   LISTING_VIEWS = %w[cards list].freeze
 
-  helper_method :current_user, :radar_alert_count, :pending_followups_count
+  helper_method :current_user, :radar_alert_count, :agenda_alert_count
 
   private
 
@@ -32,14 +32,11 @@ class ApplicationController < ActionController::Base
     @radar_alert_count ||= Portfolio::RadarBuilder.call(current_user).size
   end
 
-  def pending_followups_count
+  # Open tasks due today or already late.
+  def agenda_alert_count
     return 0 unless current_user&.staff?
 
-    @pending_followups_count ||= ClientActivity
-      .joins(:client)
-      .where(clients: { user_id: current_user.id }, status: "pending")
-      .where("due_on <= ?", Date.current)
-      .count
+    @agenda_alert_count ||= current_user.tasks.open.where(due_on: ..Date.current).count
   end
 
   def sync_portfolio_statuses!

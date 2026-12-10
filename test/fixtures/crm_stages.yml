@@ -1,0 +1,11 @@
+<% CrmPipeline::DEFAULTS.each do |key, config| %>
+<% config[:stages].each_with_index do |(name, color, outcome), index| %>
+<%= key %>_<%= index + 1 %>:
+  pipeline: <%= key %>
+  name: "<%= name %>"
+  color: "<%= color %>"
+  outcome: <%= outcome %>
+  position: <%= index + 1 %>
+
+<% end %>
+<% end %>

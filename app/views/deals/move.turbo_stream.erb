@@ -1,0 +1,2 @@
+<%= turbo_stream.replace "sales_board", partial: "deals/board",
+      locals: { columns: @columns, open_count: @open_count, open_total_cents: @open_total_cents, won_total_cents: @won_total_cents } %>

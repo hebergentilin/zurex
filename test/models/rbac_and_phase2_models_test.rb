@@ -82,35 +82,21 @@ class RbacAndPhase2ModelsTest < ActiveSupport::TestCase
     assert_equal "Revogado", link.status_label
   end
 
-  test "client activity tracks overdue, due_today, and completion toggle" do
-    act = clients(:mariana).activities.create!(
-      user: users(:one),
-      title: "Enviar comparativo",
-      kind: "whatsapp",
-      due_on: Date.current - 1.day
-    )
-    assert act.overdue?
-    assert_equal "WhatsApp", act.kind_label
-
-    act.toggle_completion!
-    assert act.completed?
-    assert_not act.overdue?
-
-    act.toggle_completion!
-    assert act.pending?
-  end
-
   test "anniversary kanban builder groups policies and resets completed stage on new cycle year" do
     policy = policies(:healthy_active)
     policy.update!(
       effective_from: Date.current - 1.year + 20.days,
-      anniversary_stage: "completed",
+      crm_stage: crm_stages(:renewals_5),
       anniversary_target_year: Date.current.year - 1
     )
 
     board = Portfolio::AnniversaryKanbanBuilder.call(users(:one), window: "30")
     assert_operator board.total_cards, :>=, 1
-    # Previous year's completed card resets to upcoming for the new anniversary year
-    assert_equal "upcoming", policy.reload.anniversary_stage
+    assert_equal crm_stages(:renewals_1, :renewals_2, :renewals_3, :renewals_4, :renewals_5), board.columns.map { |c| c[:stage] }
+    # Previous year's completed card goes back to the funnel's first stage for the new anniversary year
+    assert_nil policy.reload.crm_stage_id
+    assert_equal crm_stages(:renewals_1), policy.renewal_stage
+    first_column = board.columns.first
+    assert first_column[:cards].any? { |card| card.policy.id == policy.id }
   end
 end

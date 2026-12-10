@@ -1,0 +1,3 @@
+<%= render layout: "shared/modal", locals: { title: "Nova fase · Funil de #{@pipeline.name}" } do %>
+  <%= render "crm/stages/form", stage: @stage, pipeline: @pipeline, position: @position %>
+<% end %>

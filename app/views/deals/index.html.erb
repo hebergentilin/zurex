@@ -1,0 +1,22 @@
+<% content_for :title, "Funil de Vendas" %>
+
+<div class="space-y-6">
+  <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-[#323A6E] dark:text-white">Funil de Vendas</h1>
+      <p class="text-sm text-[#585858] dark:text-slate-400">
+        Oportunidades de novos negócios, de leads a clientes da carteira. Arraste os cards entre as fases ou escolha a fase no card.
+      </p>
+    </div>
+    <div class="flex shrink-0 items-center gap-2 whitespace-nowrap">
+      <% if current_user.can?("crm.manage") %>
+        <%= link_to "Editar fases", crm_pipeline_path(CrmPipeline::SALES),
+              class: "inline-flex items-center rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-3.5 py-2.5 text-sm font-bold text-[#323A6E] dark:text-white hover:bg-[#F3F5FB] dark:hover:bg-white/5" %>
+      <% end %>
+      <%= link_to "+ Nova oportunidade", new_deal_path,
+            class: "inline-flex items-center rounded-xl bg-[#F26B35] hover:bg-[#DC5A25] px-4 py-2.5 text-sm font-bold text-white shadow-xs transition" %>
+    </div>
+  </div>
+
+  <%= render "deals/board", columns: @columns, open_count: @open_count, open_total_cents: @open_total_cents, won_total_cents: @won_total_cents %>
+</div>

@@ -1,6 +1,11 @@
 <div class="space-y-6">
-  <div>
+  <div class="flex items-center justify-between gap-3">
     <%= link_to "← Voltar para Apólices", policies_path, class: "text-xs font-bold text-[#585858] dark:text-slate-400 hover:underline" %>
+    <% if current_user.can?("activities.manage") %>
+      <%= link_to "+ Tarefa para esta apólice", new_task_path(policy_id: @policy.id, date: Date.current.iso8601, return_to: policy_path(@policy)),
+            data: { turbo_frame: "modal_frame" },
+            class: "shrink-0 rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-3.5 py-2 text-xs font-bold text-[#323A6E] dark:text-white hover:bg-[#F3F5FB] dark:hover:bg-white/5" %>
+    <% end %>
   </div>
 
   <%= render "policies/header_summary", policy: @policy %>

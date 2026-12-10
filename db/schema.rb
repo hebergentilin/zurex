@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_144000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -22,24 +22,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_144000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["policy_id"], name: "index_beneficiaries_on_policy_id"
-  end
-
-  create_table "client_activities", force: :cascade do |t|
-    t.bigint "client_id", null: false
-    t.bigint "user_id", null: false
-    t.bigint "policy_id"
-    t.string "title", null: false
-    t.string "kind", default: "call", null: false
-    t.date "due_on"
-    t.string "status", default: "pending", null: false
-    t.datetime "completed_at"
-    t.text "notes"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["client_id", "status", "due_on"], name: "index_client_activities_on_client_id_and_status_and_due_on"
-    t.index ["client_id"], name: "index_client_activities_on_client_id"
-    t.index ["policy_id"], name: "index_client_activities_on_policy_id"
-    t.index ["user_id"], name: "index_client_activities_on_user_id"
   end
 
   create_table "client_registration_links", force: :cascade do |t|
@@ -87,6 +69,48 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_144000) do
     t.index ["policy_id"], name: "index_coverages_on_policy_id"
   end
 
+  create_table "crm_pipelines", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "name", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_crm_pipelines_on_key", unique: true
+  end
+
+  create_table "crm_stages", force: :cascade do |t|
+    t.bigint "crm_pipeline_id", null: false
+    t.string "name", null: false
+    t.string "color", default: "#64748B", null: false
+    t.integer "position", default: 0, null: false
+    t.string "outcome", default: "open", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["crm_pipeline_id", "position"], name: "index_crm_stages_on_crm_pipeline_id_and_position"
+    t.index ["crm_pipeline_id"], name: "index_crm_stages_on_crm_pipeline_id"
+  end
+
+  create_table "deals", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "crm_stage_id", null: false
+    t.bigint "client_id"
+    t.string "title", null: false
+    t.string "contact_name"
+    t.string "contact_phone"
+    t.string "contact_email"
+    t.string "product_interest"
+    t.bigint "estimated_premium_cents", default: 0, null: false
+    t.date "expected_close_on"
+    t.datetime "closed_at"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["client_id"], name: "index_deals_on_client_id"
+    t.index ["crm_stage_id"], name: "index_deals_on_crm_stage_id"
+    t.index ["user_id", "crm_stage_id"], name: "index_deals_on_user_id_and_crm_stage_id"
+    t.index ["user_id"], name: "index_deals_on_user_id"
+  end
+
   create_table "installments", force: :cascade do |t|
     t.bigint "policy_id", null: false
     t.integer "number", null: false
@@ -130,12 +154,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_144000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "shared_with_client", default: false, null: false
-    t.string "anniversary_stage", default: "upcoming", null: false
     t.integer "anniversary_target_year"
     t.datetime "anniversary_stage_updated_at"
+    t.bigint "crm_stage_id"
     t.index ["client_id", "shared_with_client"], name: "index_policies_on_client_id_and_shared_with_client"
     t.index ["client_id"], name: "index_policies_on_client_id"
-    t.index ["user_id", "anniversary_stage"], name: "index_policies_on_user_id_and_anniversary_stage"
+    t.index ["crm_stage_id"], name: "index_policies_on_crm_stage_id"
     t.index ["user_id", "effective_until"], name: "index_policies_on_user_id_and_effective_until"
     t.index ["user_id", "insurer"], name: "index_policies_on_user_id_and_insurer"
     t.index ["user_id", "status"], name: "index_policies_on_user_id_and_status"
@@ -183,6 +207,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_144000) do
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
+  create_table "tasks", force: :cascade do |t|
+    t.bigint "client_id"
+    t.bigint "user_id", null: false
+    t.bigint "policy_id"
+    t.string "title", null: false
+    t.string "kind", default: "call", null: false
+    t.date "due_on", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "completed_at"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "deal_id"
+    t.string "priority", default: "medium", null: false
+    t.date "start_on"
+    t.time "start_time"
+    t.time "due_time"
+    t.integer "estimate_minutes"
+    t.integer "reminder_minutes"
+    t.datetime "remind_at"
+    t.datetime "reminded_at"
+    t.string "recurrence", default: "none", null: false
+    t.index ["client_id", "status", "due_on"], name: "index_tasks_on_client_id_and_status_and_due_on"
+    t.index ["client_id"], name: "index_tasks_on_client_id"
+    t.index ["deal_id"], name: "index_tasks_on_deal_id"
+    t.index ["policy_id"], name: "index_tasks_on_policy_id"
+    t.index ["remind_at"], name: "index_tasks_on_remind_at", where: "(reminded_at IS NULL)"
+    t.index ["user_id", "start_on"], name: "index_tasks_on_user_id_and_start_on"
+    t.index ["user_id", "status", "due_on"], name: "index_tasks_on_user_id_and_status_and_due_on"
+    t.index ["user_id"], name: "index_tasks_on_user_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "name", default: "Corretor Zurex", null: false
     t.string "email_address", null: false
@@ -205,21 +261,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_144000) do
   end
 
   add_foreign_key "beneficiaries", "policies"
-  add_foreign_key "client_activities", "clients"
-  add_foreign_key "client_activities", "policies"
-  add_foreign_key "client_activities", "users"
   add_foreign_key "client_registration_links", "clients"
   add_foreign_key "client_registration_links", "users"
   add_foreign_key "clients", "users"
   add_foreign_key "coverages", "policies"
+  add_foreign_key "crm_stages", "crm_pipelines"
+  add_foreign_key "deals", "clients"
+  add_foreign_key "deals", "crm_stages"
+  add_foreign_key "deals", "users"
   add_foreign_key "installments", "policies"
   add_foreign_key "policies", "clients"
+  add_foreign_key "policies", "crm_stages"
   add_foreign_key "policies", "users"
   add_foreign_key "policy_notes", "policies"
   add_foreign_key "policy_notes", "users"
   add_foreign_key "role_permissions", "permissions"
   add_foreign_key "role_permissions", "roles"
   add_foreign_key "sessions", "users"
+  add_foreign_key "tasks", "clients"
+  add_foreign_key "tasks", "deals"
+  add_foreign_key "tasks", "policies"
+  add_foreign_key "tasks", "users"
   add_foreign_key "users", "clients"
   add_foreign_key "users", "roles"
 end

@@ -1,0 +1,6 @@
+<%# locals: (task:, return_to:) %>
+<%= button_to toggle_task_path(task, return_to: return_to), method: :patch,
+      aria: { label: task.open? ? "Concluir #{task.title}" : "Reabrir #{task.title}", pressed: !task.open? },
+      class: "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs cursor-pointer transition #{task.open? ? 'border-slate-400 hover:border-[#323A6E] bg-white dark:bg-transparent' : 'border-emerald-600 bg-emerald-600 text-white'}" do %>
+  <%= "✓" unless task.open? %>
+<% end %>

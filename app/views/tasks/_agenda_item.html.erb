@@ -1,0 +1,27 @@
+<%# locals: (task:, return_to:, show_date: false) %>
+<div id="<%= dom_id(task, :item) %>" class="flex gap-3 rounded-xl border border-[#E6EAF4] dark:border-[#263259] p-3">
+  <%= render "tasks/toggle", task: task, return_to: return_to %>
+  <div class="min-w-0 flex-1 space-y-1">
+    <div class="flex items-baseline gap-2">
+      <span class="shrink-0 text-xs font-bold text-[#585858] dark:text-slate-400 tabular-nums">
+        <%= show_date ? "#{I18n.l(task.calendar_on, format: '%d/%m')} · #{task.time_label}" : task.time_label %>
+      </span>
+      <%= link_to task.title, edit_task_path(task, return_to: return_to), data: { turbo_frame: "modal_frame" },
+            class: "min-w-0 text-sm font-bold hover:underline #{task.open? ? 'text-slate-900 dark:text-white' : 'text-slate-400 line-through'}" %>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5">
+      <span class="rounded-md bg-[#323A6E]/10 dark:bg-white/10 px-2 py-0.5 text-[10px] font-bold text-[#323A6E] dark:text-indigo-200"><%= task.kind_label %></span>
+      <% if task.overdue? || !task.open? %>
+        <%= task_status_badge(task) %>
+      <% elsif task.priority_high? %>
+        <span class="rounded-md bg-[#F26B35]/15 px-2 py-0.5 text-[10px] font-bold text-[#C2410C] dark:text-orange-300">Prioridade alta</span>
+      <% end %>
+    </div>
+    <% task.relation_lines.each do |label, text| %>
+      <p class="text-xs text-[#585858] dark:text-slate-400 truncate"><strong class="text-slate-900 dark:text-white"><%= label %></strong> <%= text %></p>
+    <% end %>
+    <p class="text-[11px] text-[#6B7280] dark:text-slate-400">
+      Prazo <%= task_due_text(task) %><%= " · Estimativa #{task.estimate_label}" if task.estimate_minutes %><%= " · #{task.recurrence_label}" unless task.recurrence_none? %>
+    </p>
+  </div>
+</div>

@@ -1,0 +1,3 @@
+<%= turbo_stream.replace "pipeline_stages", partial: "crm/stages/list", locals: { pipeline: @pipeline } %>
+<%= turbo_stream.update "modal_frame", "" %>
+<%= turbo_stream.update "flash_messages", partial: "shared/flash" %>

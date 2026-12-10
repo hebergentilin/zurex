@@ -1,0 +1,64 @@
+<%# locals: (deal:, stage_options:) %>
+<% overdue = deal.closed_at.nil? && deal.expected_close_on.present? && deal.expected_close_on < Date.current %>
+<article
+  id="<%= dom_id(deal, :card) %>"
+  draggable="true"
+  data-move-url="<%= move_deal_path(deal) %>"
+  data-action="dragstart->kanban#dragStart dragend->kanban#dragEnd"
+  class="relative cursor-grab active:cursor-grabbing rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] p-3.5 space-y-2.5 shadow-2xs hover:border-[#323A6E]/50 transition">
+
+  <div class="flex items-start justify-between gap-2">
+    <div class="min-w-0">
+      <%= link_to deal.title, edit_deal_path(deal), class: "text-sm font-bold text-[#323A6E] dark:text-white hover:underline block" %>
+      <p class="text-xs text-[#585858] dark:text-slate-400 truncate">
+        <% if deal.client %>
+          <%= link_to deal.client.name, client_path(deal.client), class: "hover:underline" %>
+        <% else %>
+          <%= deal.contact_name %>
+        <% end %>
+      </p>
+    </div>
+    <% if deal.lead? %>
+      <span class="shrink-0 rounded-md bg-[#F26B35]/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#F26B35]" title="Contato ainda não cadastrado como cliente">Lead</span>
+    <% end %>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#585858] dark:text-slate-400">
+    <% if deal.product_interest.present? %>
+      <span class="font-medium"><%= deal.product_interest %></span>
+    <% end %>
+    <% if deal.estimated_premium_cents.positive? %>
+      <span class="font-bold text-slate-700 dark:text-slate-300 tabular-nums" title="Prêmio anual estimado"><%= format_cents_compact(deal.estimated_premium_cents) %>/ano</span>
+    <% end %>
+    <% if deal.expected_close_on %>
+      <span class="tabular-nums <%= 'font-bold text-rose-600 dark:text-rose-400' if overdue %>" title="Previsão de fechamento">
+        <%= overdue ? "Atrasada:" : "Previsão:" %> <%= l(deal.expected_close_on, format: :short) %>
+      </span>
+    <% end %>
+  </div>
+
+  <div class="pt-2 border-t border-[#DCE2F0] dark:border-[#263259] flex items-center gap-2">
+    <%= form_with url: move_deal_path(deal), method: :patch, class: "flex-1" do %>
+      <label for="deal_stage_select_<%= deal.id %>" class="sr-only">Mover para a fase</label>
+      <%= select_tag :stage, options_for_select(stage_options, deal.crm_stage_id),
+            id: "deal_stage_select_#{deal.id}",
+            onchange: "this.form.requestSubmit()",
+            class: "w-full rounded-lg border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-2 py-1 text-[11px] font-medium" %>
+    <% end %>
+    <% if deal.crm_stage.outcome_won? %>
+      <% if deal.client %>
+        <%= link_to "Apólice", new_policy_path(client_id: deal.client_id), title: "Cadastrar a apólice deste negócio",
+              class: "shrink-0 rounded-lg bg-emerald-600 px-2 py-1 text-[11px] font-bold text-white" %>
+      <% else %>
+        <%= link_to "Cliente", new_client_path(client: { name: deal.contact_name, phone: deal.contact_phone, email: deal.contact_email }),
+              title: "Cadastrar o lead como cliente", class: "shrink-0 rounded-lg bg-emerald-600 px-2 py-1 text-[11px] font-bold text-white" %>
+      <% end %>
+    <% end %>
+    <% if current_user.can?("activities.manage") %>
+      <%= link_to "+ Tarefa", new_task_path(deal_id: deal.id, date: Date.current.iso8601, return_to: deals_path),
+            data: { turbo_frame: "modal_frame" }, title: "Nova tarefa para esta oportunidade",
+            aria: { label: "Nova tarefa para #{deal.title}" },
+            class: "shrink-0 rounded-lg border border-[#DCE2F0] dark:border-[#263259] px-2 py-1 text-[11px] font-bold text-[#323A6E] dark:text-white hover:bg-[#F3F5FB] dark:hover:bg-white/5" %>
+    <% end %>
+  </div>
+</article>

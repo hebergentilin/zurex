@@ -1,0 +1,53 @@
+<%# locals: (columns:, open_count:, open_total_cents:, won_total_cents:) %>
+<% stage_options = columns.map { |column| [ column[:stage].name, column[:stage].id ] } %>
+<div id="sales_board" class="space-y-4">
+  <dl class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-4 py-3">
+      <dt class="text-[11px] font-bold uppercase tracking-wider text-[#585858] dark:text-slate-400">Em andamento</dt>
+      <dd class="text-xl font-bold text-[#323A6E] dark:text-white tabular-nums"><%= open_count %></dd>
+    </div>
+    <div class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-4 py-3">
+      <dt class="text-[11px] font-bold uppercase tracking-wider text-[#585858] dark:text-slate-400">Prêmio anual em negociação</dt>
+      <dd class="text-xl font-bold text-[#323A6E] dark:text-white tabular-nums"><%= format_cents_compact(open_total_cents) %></dd>
+    </div>
+    <div class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] px-4 py-3">
+      <dt class="text-[11px] font-bold uppercase tracking-wider text-[#585858] dark:text-slate-400">Ganho (últimos 30 dias)</dt>
+      <dd class="text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums"><%= format_cents_compact(won_total_cents) %></dd>
+    </div>
+  </dl>
+
+  <div data-controller="kanban" class="<%= crm_board_grid_classes(columns.size) %>">
+    <% columns.each do |column| %>
+      <% stage = column[:stage] %>
+      <section
+        id="deal_column_<%= stage.id %>"
+        data-stage="<%= stage.id %>"
+        data-action="dragover->kanban#dragOver dragleave->kanban#dragLeave drop->kanban#drop"
+        style="border-top-color: <%= stage.color %>"
+        aria-label="Fase <%= stage.name %>"
+        class="rounded-2xl border border-t-4 border-[#DCE2F0] dark:border-[#263259] bg-white/80 dark:bg-[#161E38] p-3.5 shadow-xs min-h-[360px] flex flex-col gap-3 transition">
+
+        <div class="px-1 pb-2 border-b border-[#DCE2F0] dark:border-[#263259]">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#323A6E] dark:text-white">
+              <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background-color: <%= stage.color %>" aria-hidden="true"></span>
+              <%= stage.name %>
+            </h2>
+            <span class="rounded-full bg-[#323A6E]/10 dark:bg-white/10 px-2 py-0.5 text-xs font-bold text-[#323A6E] dark:text-indigo-200 tabular-nums"><%= column[:deals].size %></span>
+          </div>
+          <p class="mt-1 text-[11px] font-bold text-[#585858] dark:text-slate-400 tabular-nums"><%= format_cents_compact(column[:total_cents]) %></p>
+        </div>
+
+        <div class="space-y-3 flex-1">
+          <% if column[:deals].empty? %>
+            <div class="rounded-xl border border-dashed border-[#DCE2F0] dark:border-[#263259] p-5 text-center text-xs text-[#585858] dark:text-slate-500">
+              Solte oportunidades aqui
+            </div>
+          <% else %>
+            <%= render partial: "deals/deal_card", collection: column[:deals], as: :deal, locals: { stage_options: stage_options } %>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+  </div>
+</div>

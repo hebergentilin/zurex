@@ -8,9 +8,9 @@ class AnniversaryKanbanController < ApplicationController
 
   def move
     @policy = current_user.policies.find(params[:policy_id])
-    target_stage = params[:stage].to_s
+    target_stage = CrmPipeline.renewals.stages.find_by(id: params[:stage])
 
-    unless Policy.anniversary_stages.key?(target_stage)
+    unless target_stage
       head :unprocessable_entity
       return
     end

@@ -7,8 +7,8 @@ class NavigationAndListingViewsTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     within_sidebar do
-      %w[Painel\ Executivo Radar\ de\ Ações Clientes\ &\ Follow-ups Apólices Kanban\ Aniversários
-         Lacuna\ de\ Proteção Usuários Configurações].each do |label|
+      %w[Painel\ Executivo Radar\ de\ Ações Agenda Clientes\ &\ Follow-ups Apólices Funil\ de\ Vendas Kanban\ Aniversários
+         Fases\ do\ CRM Lacuna\ de\ Proteção Usuários Configurações].each do |label|
         assert_select "a[title=?]", label
       end
       assert_select "a[aria-current=page][title=?]", "Apólices"
@@ -23,7 +23,9 @@ class NavigationAndListingViewsTest < ActionDispatch::IntegrationTest
 
     within_sidebar do
       assert_select "a[title=?]", "Configurações"
+      assert_select "a[title=?]", "Funil de Vendas"
       assert_select "a[title=?]", "Usuários", count: 0
+      assert_select "a[title=?]", "Fases do CRM", count: 0
     end
   end
 

@@ -1,0 +1,28 @@
+<%= render layout: "shared/modal", locals: { title: "Excluir a fase \"#{@stage.name}\"", title_classes: "text-rose-700 dark:text-rose-300" } do %>
+  <%= form_with url: crm_stage_path(@stage), method: :delete, class: "space-y-5" do %>
+    <% if @stage.errors.any? %>
+      <div class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300" role="alert">
+        <%= @stage.errors.full_messages.to_sentence %>
+      </div>
+    <% end %>
+
+    <% if @card_count.positive? %>
+      <p class="text-sm text-slate-800 dark:text-slate-200">
+        Esta fase tem <strong><%= pluralize(@card_count, "card", plural: "cards") %></strong>. Escolha a fase que vai recebê-los antes de excluir.
+      </p>
+      <div>
+        <%= label_tag :target_stage_id, "Mover os cards para", class: "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+        <%= select_tag :target_stage_id, options_for_select(@stage.siblings.map { |s| [ s.name, s.id ] }),
+              class: "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+      </div>
+    <% else %>
+      <p class="text-sm text-slate-800 dark:text-slate-200">A fase está vazia e será removida do funil.</p>
+    <% end %>
+
+    <div class="flex items-center justify-end gap-3">
+      <button type="button" data-action="modal#close" class="rounded-xl px-4 py-2.5 text-sm font-bold text-[#585858] dark:text-slate-300 hover:bg-[#F3F5FB] dark:hover:bg-white/5 cursor-pointer">Cancelar</button>
+      <%= submit_tag @card_count.positive? ? "Excluir e mover" : "Excluir",
+            class: "rounded-xl bg-rose-700 hover:bg-rose-800 px-5 py-2.5 text-sm font-bold text-white cursor-pointer" %>
+    </div>
+  <% end %>
+<% end %>

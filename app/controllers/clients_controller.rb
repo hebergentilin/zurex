@@ -3,7 +3,7 @@ class ClientsController < ApplicationController
   before_action :set_client, only: %i[show edit update destroy]
 
   def index
-    scope = current_user.clients.includes(:policies, :activities, portal_user: :role)
+    scope = current_user.clients.includes(:policies, :tasks, portal_user: :role)
 
     if params[:q].present?
       term = "%#{ActiveRecord::Base.sanitize_sql_like(params[:q].strip)}%"
@@ -16,13 +16,16 @@ class ClientsController < ApplicationController
   end
 
   def show
-    @activities = @client.activities.includes(:policy).ordered_for_followup
-    @new_activity = ClientActivity.new(due_on: Date.current + 3.days, kind: "call")
+    @tasks = @client.tasks.includes(:client, :policy, deal: %i[crm_stage client])
+      .order(Arel.sql("CASE WHEN tasks.status IN ('pending', 'in_progress') THEN 0 ELSE 1 END"), :due_on, Arel.sql("tasks.due_time ASC NULLS FIRST"))
+      .limit(30)
     @invite_links = @client.registration_links.individual_invite.recent.limit(5)
   end
 
   def new
-    @client = current_user.clients.build
+    # Optional prefill, e.g. "Cadastrar cliente" from a won lead in the Funil de Vendas.
+    prefill = params.fetch(:client, {}).permit(:name, :phone, :email)
+    @client = current_user.clients.build(prefill)
   end
 
   def create

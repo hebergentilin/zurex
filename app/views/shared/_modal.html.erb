@@ -1,0 +1,18 @@
+<%# locals: (title:, title_classes: "text-[#323A6E] dark:text-white", size_classes: "max-w-lg", subtitle: nil) %>
+<%= turbo_frame_tag "modal_frame" do %>
+  <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/60 backdrop-blur-xs p-4 pt-[6vh] pb-10"
+       data-controller="modal" data-action="click->modal#backdrop keydown.esc@window->modal#close">
+    <div role="dialog" aria-modal="true" aria-labelledby="modal_title"
+         class="w-full <%= size_classes %> rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xl space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 id="modal_title" class="text-lg font-bold <%= title_classes %>"><%= title %></h2>
+          <% if subtitle %><p class="text-xs text-[#585858] dark:text-slate-400 mt-0.5"><%= subtitle %></p><% end %>
+        </div>
+        <button type="button" data-action="modal#close" aria-label="Fechar"
+                class="rounded-lg p-1.5 text-[#585858] hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">✕</button>
+      </div>
+      <%= yield %>
+    </div>
+  </div>
+<% end %>

@@ -12,7 +12,6 @@ healthy_active:
   payment_frequency: monthly
   is_renewal: false
   shared_with_client: true
-  anniversary_stage: upcoming
   health_score: 100
 
 overdue_policy:
@@ -58,5 +57,4 @@ other_broker_policy:
   payment_frequency: monthly
   is_renewal: false
   shared_with_client: true
-  anniversary_stage: upcoming
   health_score: 100

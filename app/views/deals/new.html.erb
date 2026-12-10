@@ -1,0 +1,11 @@
+<% content_for :title, "Nova oportunidade" %>
+
+<div class="max-w-3xl mx-auto space-y-6">
+  <div>
+    <%= link_to "← Funil de Vendas", deals_path, class: "text-xs font-bold text-[#585858] dark:text-slate-400 hover:underline" %>
+    <h1 class="mt-1 text-2xl font-bold text-[#323A6E] dark:text-white">Nova oportunidade</h1>
+    <p class="text-sm text-[#585858] dark:text-slate-400">Escolha um cliente da carteira ou registre um lead pelo nome e contato.</p>
+  </div>
+
+  <%= render "form", deal: @deal %>
+</div>

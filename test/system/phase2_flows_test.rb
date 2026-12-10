@@ -10,7 +10,7 @@ class Phase2FlowsTest < ApplicationSystemTestCase
       effective_from: Date.current - 1.year + 18.days,
       effective_until: Date.current + 18.days,
       shared_with_client: true,
-      anniversary_stage: "upcoming"
+      crm_stage: nil
     )
 
     visit new_session_path
@@ -31,11 +31,16 @@ class Phase2FlowsTest < ApplicationSystemTestCase
     assert_selector "#clients_list article", text: "Eduardo Almeida"
 
     click_link "Eduardo Almeida"
-    assert_text "Atividades e Follow-ups"
+    assert_text "Tarefas e follow-ups"
 
-    fill_in "Próximo follow-up / tarefa *", with: "Ligar para alinhar renovação anual"
-    click_button "+ Agendar Follow-up"
-    assert_text "Ligar para alinhar renovação anual"
+    within("#client_tasks") { click_link "+ Nova tarefa" }
+    within("[role=dialog]") do
+      assert_select "Cliente ou lead do CRM", selected: "Eduardo Almeida"
+      fill_in "Título *", with: "Ligar para alinhar renovação anual"
+      click_button "Criar tarefa"
+    end
+    assert_no_selector "[role=dialog]"
+    within("#client_tasks") { assert_text "Ligar para alinhar renovação anual" }
 
     click_button "Gerar Link Individual de Convite"
     assert_text "Link de cadastro gerado!"
@@ -52,7 +57,7 @@ class Phase2FlowsTest < ApplicationSystemTestCase
     within("#kanban_card_policy_#{anniv_policy.id}") do
       select "Contato Feito", from: "stage_select_#{anniv_policy.id}"
     end
-    within("#kanban_column_contacted") do
+    within("#kanban_column_#{crm_stages(:renewals_3).id}") do
       assert_text "Eduardo Almeida"
     end
     save_shot("08_anniversary_kanban.png")

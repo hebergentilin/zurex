@@ -1,0 +1,7 @@
+<div role="group" aria-label="Visualização" class="inline-flex rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-[#F3F5FB] dark:bg-[#0D1224] p-0.5">
+  <% { "calendar" => "Calendário", "list" => "Lista" }.each do |view, label| %>
+    <%= link_to label, tasks_path(view: view), data: { turbo_frame: "_top" },
+          aria: { current: ("page" if @view == view) },
+          class: "rounded-[10px] px-3.5 py-2 text-xs font-bold #{@view == view ? 'bg-[#323A6E] text-white' : 'text-[#585858] dark:text-slate-300 hover:text-[#323A6E]'}" %>
+  <% end %>
+</div>

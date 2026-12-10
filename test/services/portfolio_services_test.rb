@@ -17,13 +17,14 @@ class PortfolioServicesTest < ActiveSupport::TestCase
   end
 
   test "radar builder collects all 7 alert types in strict urgency order" do
-    ref_date = Date.new(2026, 12, 1)
+    # Relative to today: the installment fixtures are dated from Date.current (one is due in 4 days).
+    ref_date = Date.current
     user = users(:one)
 
     # Ensure we also trigger expiring_policy and policy_anniversary on ref_date
     expiring_client = user.clients.create!(
       name: "Aniversariante Hoje",
-      birth_date: Date.new(1990, 12, 3), # birthday in 2 days (rank 70)
+      birth_date: (ref_date + 2.days).prev_year(36), # birthday in 2 days (rank 70)
       annual_income_cents: 10_000_000
     )
     anniv_policy = user.policies.create!(
@@ -31,8 +32,8 @@ class PortfolioServicesTest < ActiveSupport::TestCase
       insurer: "SulAmérica",
       product_name: "Vida",
       status: "active",
-      effective_from: Date.new(2025, 12, 10), # anniversary in 9 days (rank 60)
-      effective_until: Date.new(2026, 12, 10), # expiring in 9 days (rank 20)
+      effective_from: ref_date - 1.year + 9.days, # anniversary in 9 days (rank 60)
+      effective_until: ref_date + 9.days, # expiring in 9 days (rank 20)
       coverage_amount_cents: 100_000_000,
       installment_amount_cents: 30_000,
       payment_frequency: "monthly"

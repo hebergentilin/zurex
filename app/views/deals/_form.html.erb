@@ -1,0 +1,80 @@
+<%# locals: (deal:) %>
+<% input_classes = "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+<% label_classes = "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+
+<%= form_with model: deal, class: "rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-6" do |f| %>
+  <% if deal.errors.any? %>
+    <div class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300" role="alert">
+      <ul class="list-disc pl-4 space-y-1">
+        <% deal.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <fieldset class="space-y-4">
+    <legend class="text-sm font-bold text-[#323A6E] dark:text-white">Negócio</legend>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="sm:col-span-2">
+        <%= f.label :title, "Título *", class: label_classes %>
+        <%= f.text_field :title, required: true, maxlength: 120, placeholder: "Ex.: Seguro de vida para a família", class: input_classes %>
+      </div>
+      <div>
+        <%= f.label :product_interest, "Produto de interesse", class: label_classes %>
+        <%= f.text_field :product_interest, list: "deal_product_suggestions", class: input_classes %>
+        <datalist id="deal_product_suggestions">
+          <% DealsController::PRODUCT_SUGGESTIONS.each do |product| %>
+            <option value="<%= product %>"></option>
+          <% end %>
+        </datalist>
+      </div>
+      <div>
+        <%= f.label :crm_stage_id, "Fase", class: label_classes %>
+        <%= f.select :crm_stage_id, @pipeline.stages.map { |s| [ s.name, s.id ] }, {}, class: input_classes %>
+      </div>
+      <div>
+        <%= f.label :estimated_premium, "Prêmio anual estimado (R$)", class: label_classes %>
+        <%= f.number_field :estimated_premium, step: "0.01", min: 0, value: deal.estimated_premium_cents.positive? ? deal.estimated_premium : nil, placeholder: "3600.00", class: "#{input_classes} tabular-nums" %>
+      </div>
+      <div>
+        <%= f.label :expected_close_on, "Previsão de fechamento", class: label_classes %>
+        <%= f.date_field :expected_close_on, class: input_classes %>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="space-y-4 pt-5 border-t border-[#DCE2F0] dark:border-[#263259]">
+    <legend class="text-sm font-bold text-[#323A6E] dark:text-white">Cliente ou lead</legend>
+    <div>
+      <%= f.label :client_id, "Cliente da carteira", class: label_classes %>
+      <%= f.select :client_id, @clients.map { |c| [ c.name, c.id ] }, { include_blank: "— Lead (ainda não é cliente) —" }, class: input_classes %>
+    </div>
+    <p class="text-xs text-[#585858] dark:text-slate-400">Sem cliente selecionado, informe ao menos o nome do contato.</p>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div>
+        <%= f.label :contact_name, "Nome do contato", class: label_classes %>
+        <%= f.text_field :contact_name, class: input_classes %>
+      </div>
+      <div>
+        <%= f.label :contact_phone, "Telefone / WhatsApp", class: label_classes %>
+        <%= f.telephone_field :contact_phone, placeholder: "(17) 99715-4189", class: input_classes %>
+      </div>
+      <div>
+        <%= f.label :contact_email, "E-mail", class: label_classes %>
+        <%= f.email_field :contact_email, class: input_classes %>
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="pt-5 border-t border-[#DCE2F0] dark:border-[#263259]">
+    <%= f.label :notes, "Anotações", class: label_classes %>
+    <%= f.text_area :notes, rows: 4, class: input_classes %>
+  </div>
+
+  <div class="flex items-center justify-end gap-3">
+    <%= link_to "Cancelar", deals_path, class: "rounded-xl px-4 py-2.5 text-sm font-bold text-[#585858] dark:text-slate-300 hover:bg-[#F3F5FB] dark:hover:bg-white/5" %>
+    <%= f.submit deal.persisted? ? "Salvar alterações" : "Criar oportunidade",
+          class: "rounded-xl bg-[#323A6E] hover:bg-[#272E59] px-5 py-2.5 text-sm font-bold text-white shadow-xs transition cursor-pointer" %>
+  </div>
+<% end %>

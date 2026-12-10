@@ -1,6 +1,6 @@
 module Portability
   class BackupExporter
-    SCHEMA_VERSION = 2
+    SCHEMA_VERSION = 4
 
     def self.call(user)
       new(user).call
@@ -21,7 +21,9 @@ module Portability
           protection_gap_multiple: @user.protection_gap_multiple.to_f,
           theme_preference: @user.theme_preference
         },
-        clients: serialize_clients
+        clients: serialize_clients,
+        deals: serialize_deals,
+        tasks: serialize_tasks
       }
 
       JSON.pretty_generate(payload)
@@ -30,7 +32,7 @@ module Portability
     private
 
     def serialize_clients
-      @user.clients.includes(:activities, policies: [ :beneficiaries, :coverages, :installments, :policy_notes ]).order(:id).map do |client|
+      @user.clients.includes(policies: [ :beneficiaries, :coverages, :installments, :policy_notes ]).order(:id).map do |client|
         {
           name: client.name,
           document_number: client.document_number,
@@ -39,17 +41,50 @@ module Portability
           email: client.email,
           annual_income_cents: client.annual_income_cents,
           notes: client.notes,
-          activities: client.activities.map do |a|
-            {
-              title: a.title,
-              kind: a.kind,
-              due_on: a.due_on&.iso8601,
-              status: a.status,
-              completed_at: a.completed_at&.iso8601,
-              notes: a.notes
-            }
-          end,
           policies: client.policies.sort_by(&:id).map { |policy| serialize_policy(policy) }
+        }
+      end
+    end
+
+    # Deals point to their client by name; stages go by name, since ids differ between installations.
+    def serialize_deals
+      @user.deals.includes(:client, :crm_stage).order(:id).map do |deal|
+        {
+          title: deal.title,
+          client_name: deal.client&.name,
+          contact_name: deal.contact_name,
+          contact_phone: deal.contact_phone,
+          contact_email: deal.contact_email,
+          product_interest: deal.product_interest,
+          estimated_premium_cents: deal.estimated_premium_cents,
+          expected_close_on: deal.expected_close_on&.iso8601,
+          crm_stage: deal.crm_stage.name,
+          closed_at: deal.closed_at&.iso8601,
+          notes: deal.notes
+        }
+      end
+    end
+
+    # Agenda tasks point to their client, deal and policy by name, title and number.
+    def serialize_tasks
+      @user.tasks.includes(:client, :deal, :policy).order(:id).map do |task|
+        {
+          title: task.title,
+          notes: task.notes,
+          kind: task.kind,
+          status: task.status,
+          priority: task.priority,
+          client_name: task.client&.name,
+          deal_title: task.deal&.title,
+          policy_number: task.policy&.policy_number,
+          start_on: task.start_on&.iso8601,
+          start_time: task.start_time&.strftime("%H:%M"),
+          due_on: task.due_on.iso8601,
+          due_time: task.due_time&.strftime("%H:%M"),
+          estimate_minutes: task.estimate_minutes,
+          reminder_minutes: task.reminder_minutes,
+          recurrence: task.recurrence,
+          completed_at: task.completed_at&.iso8601
         }
       end
     end
@@ -69,7 +104,7 @@ module Portability
         is_renewal: policy.is_renewal,
         commission_rate_override: policy.commission_rate_override&.to_f,
         shared_with_client: policy.shared_with_client,
-        anniversary_stage: policy.anniversary_stage,
+        crm_stage: policy.crm_stage&.name,
         anniversary_target_year: policy.anniversary_target_year,
         health_score: policy.health_score,
         beneficiaries: policy.beneficiaries.map do |b|

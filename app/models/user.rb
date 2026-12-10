@@ -11,7 +11,8 @@ class User < ApplicationRecord
   has_many :clients, dependent: :destroy
   has_many :policies, dependent: :destroy
   has_many :policy_notes, dependent: :destroy
-  has_many :client_activities, dependent: :destroy
+  has_many :tasks, dependent: :destroy
+  has_many :deals, dependent: :destroy
   has_many :client_registration_links, dependent: :destroy
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
@@ -72,7 +73,8 @@ class User < ApplicationRecord
       "cliente(s)" => clients.count,
       "apólice(s)" => policies.count,
       "nota(s) de apólice" => policy_notes.count,
-      "atividade(s) de follow-up" => client_activities.count
+      "tarefa(s) da Agenda" => tasks.count,
+      "oportunidade(s) de venda" => deals.count
     }.filter_map { |label, count| "#{count} #{label}" if count.positive? }
   end
 

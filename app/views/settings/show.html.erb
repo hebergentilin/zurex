@@ -57,6 +57,16 @@
     <% end %>
   </section>
 
+  <% if current_user.can?("crm.manage") %>
+    <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h2 class="text-base font-bold text-[#323A6E] dark:text-white mb-1">Fases do CRM</h2>
+        <p class="text-xs text-[#585858] dark:text-slate-400">Nomes, cores e ordem das colunas do Funil de Vendas e do Kanban de Aniversários, para toda a equipe.</p>
+      </div>
+      <%= link_to "Configurar fases →", crm_pipelines_path, class: "shrink-0 rounded-xl border border-[#DCE2F0] dark:border-[#263259] px-4 py-2 text-sm font-bold text-[#323A6E] dark:text-white hover:bg-[#F3F5FB] dark:hover:bg-white/5" %>
+    </section>
+  <% end %>
+
   <!-- Data Export & Backup Restore -->
   <section class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-6">
     <div>

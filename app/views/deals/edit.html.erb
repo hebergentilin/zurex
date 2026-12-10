@@ -1,0 +1,19 @@
+<% content_for :title, "Editar oportunidade" %>
+
+<div class="max-w-3xl mx-auto space-y-6">
+  <div>
+    <%= link_to "← Funil de Vendas", deals_path, class: "text-xs font-bold text-[#585858] dark:text-slate-400 hover:underline" %>
+    <h1 class="mt-1 text-2xl font-bold text-[#323A6E] dark:text-white"><%= @deal.title_was.presence || @deal.title %></h1>
+    <% if @deal.closed_at %>
+      <p class="text-sm text-[#585858] dark:text-slate-400">Encerrada em <%= l(@deal.closed_at.to_date) %> (<%= @deal.crm_stage.name %>).</p>
+    <% end %>
+  </div>
+
+  <%= render "form", deal: @deal %>
+
+  <div class="flex justify-end">
+    <%= button_to "Excluir oportunidade", deal_path(@deal), method: :delete,
+          form: { data: { turbo_confirm: "Excluir a oportunidade \"#{@deal.title}\"?" } },
+          class: "rounded-xl px-4 py-2 text-sm font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer" %>
+  </div>
+</div>

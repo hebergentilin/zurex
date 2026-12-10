@@ -13,7 +13,7 @@
     </thead>
     <tbody class="divide-y divide-[#DCE2F0] dark:divide-[#263259]">
       <% clients.each do |client| %>
-        <% pending_acts = client.activities.select(&:pending?) %>
+        <% pending_acts = client.tasks.select(&:open?) %>
         <% overdue_acts = pending_acts.select(&:overdue?) %>
         <tr id="<%= dom_id(client, :row) %>" class="hover:bg-[#F3F5FB]/60 dark:hover:bg-white/5 transition">
           <td class="px-4 py-3 min-w-56">

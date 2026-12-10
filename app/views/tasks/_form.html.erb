@@ -1,0 +1,131 @@
+<%# locals: (task:, clients:, deals:, policies:, return_to:) %>
+<% input = "w-full rounded-xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#0D1224] px-3.5 py-2.5 text-sm" %>
+<% label = "block text-xs font-bold text-[#585858] dark:text-slate-300 mb-1" %>
+
+<%= form_with model: task, class: "space-y-6", data: { turbo_frame: "_top", controller: "task-form" } do |f| %>
+  <%= hidden_field_tag :return_to, return_to %>
+
+  <% if task.errors.any? %>
+    <div class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300" role="alert">
+      <%= task.errors.full_messages.to_sentence %>
+    </div>
+  <% end %>
+
+  <div class="space-y-4">
+    <div>
+      <%= f.label :title, "Título *", class: label %>
+      <%= f.text_field :title, required: true, maxlength: 120, autofocus: true, placeholder: "Ex.: Ligar para revisar o capital segurado", class: input %>
+    </div>
+    <div>
+      <%= f.label :notes, "Descrição", class: label %>
+      <%= f.text_area :notes, rows: 2, placeholder: "Detalhes, combinados, o que levar…", class: input %>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <%= f.label :kind, "Tipo", class: label %>
+        <%= f.select :kind, Task::KIND_LABELS.invert, {}, class: input %>
+      </div>
+      <div>
+        <%= f.label :status, "Situação", class: label %>
+        <%= f.select :status, Task::STATUS_LABELS.invert, {}, class: input %>
+      </div>
+    </div>
+    <fieldset>
+      <legend class="<%= label %>">Prioridade</legend>
+      <div class="grid grid-cols-3 gap-2">
+        <% Task::PRIORITY_LABELS.each do |key, text| %>
+          <label class="flex min-h-11 items-center gap-2 rounded-xl border border-[#DCE2F0] dark:border-[#263259] px-3 text-sm cursor-pointer has-checked:border-[#323A6E] has-checked:ring-1 has-checked:ring-[#323A6E] has-checked:font-bold dark:has-checked:border-white">
+            <%= f.radio_button :priority, key %>
+            <span><%= text %></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+  </div>
+
+  <section aria-labelledby="task_relation_title" class="space-y-4 rounded-2xl border border-[#E6EAF4] dark:border-[#263259] bg-[#F8F9FD] dark:bg-[#0D1224] p-4">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h3 id="task_relation_title" class="text-sm font-bold text-[#323A6E] dark:text-white">Relacionada a</h3>
+      <span class="text-xs text-[#6B7280] dark:text-slate-400">Opcional: sem vínculo, é uma tarefa interna.</span>
+    </div>
+    <div>
+      <%= f.label :related, "Cliente ou lead do CRM", class: label %>
+      <%= f.select :related, task_related_options(task, clients, deals), { include_blank: "Nenhum (tarefa interna)" },
+            class: input, data: { task_form_target: "related", action: "task-form#sync" } %>
+    </div>
+    <div data-task-form-target="policyField">
+      <%= f.label :policy_id, "Apólice", class: label %>
+      <%= f.select :policy_id,
+            policies.map { |policy| [ "#{Task.policy_label(policy)} — #{policy.client.name}", policy.id, { data: { client_id: policy.client_id } } ] },
+            { include_blank: "Nenhuma apólice específica" }, class: input, data: { task_form_target: "policy" } %>
+      <p class="mt-1 text-[11px] text-[#6B7280] dark:text-slate-400">Com um cliente escolhido, só as apólices dele aparecem.</p>
+    </div>
+    <p data-task-form-target="leadNote" hidden class="text-xs text-[#585858] dark:text-slate-400">
+      Leads ainda não têm apólice: a tarefa fica ligada à oportunidade e continua com ela quando o lead virar cliente.
+    </p>
+  </section>
+
+  <section aria-labelledby="task_dates_title" class="space-y-4">
+    <div class="group/dates space-y-3">
+      <div class="flex items-center justify-between gap-3">
+        <h3 id="task_dates_title" class="text-sm font-bold text-[#323A6E] dark:text-white">Datas e tempo</h3>
+        <label class="inline-flex items-center gap-2 text-sm text-[#585858] dark:text-slate-300 cursor-pointer">
+          <%= f.check_box :all_day, checked: task.all_day? %>
+          Dia inteiro
+        </label>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <%= f.label :start_on, "Início", class: label %>
+          <div class="flex gap-2">
+            <%= f.date_field :start_on, class: "#{input} min-w-0" %>
+            <%= f.time_field :start_time, value: task.start_time&.strftime("%H:%M"), aria: { label: "Hora de início" }, class: "#{input} w-32 group-has-checked/dates:hidden" %>
+          </div>
+        </div>
+        <div>
+          <%= f.label :due_on, "Prazo *", class: label %>
+          <div class="flex gap-2">
+            <%= f.date_field :due_on, required: true, class: "#{input} min-w-0" %>
+            <%= f.time_field :due_time, value: task.due_time&.strftime("%H:%M"), aria: { label: "Hora do prazo" }, class: "#{input} w-32 group-has-checked/dates:hidden" %>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <fieldset>
+        <legend class="<%= label %>">Estimativa</legend>
+        <div class="flex items-center gap-1.5 text-sm text-[#585858] dark:text-slate-300">
+          <%= f.number_field :estimate_hours, min: 0, max: 720, aria: { label: "Horas estimadas" }, class: "#{input} w-20" %> h
+          <%= f.number_field :estimate_mins, min: 0, max: 59, step: 5, aria: { label: "Minutos estimados" }, class: "#{input} w-20" %> min
+        </div>
+      </fieldset>
+      <div>
+        <%= f.label :reminder_minutes, "Lembrete por e-mail", class: label %>
+        <%= f.select :reminder_minutes, Task::REMINDER_LABELS.invert, { include_blank: "Sem lembrete" }, class: input %>
+      </div>
+      <div>
+        <%= f.label :recurrence, "Repetir", class: label %>
+        <%= f.select :recurrence, Task::RECURRENCE_LABELS.invert, {}, class: input %>
+      </div>
+    </div>
+    <p class="text-[11px] text-[#6B7280] dark:text-slate-400">
+      No calendário a tarefa aparece no dia do início (sem início, no dia do prazo). Depois do prazo, aberta, fica atrasada.
+      Uma tarefa que se repete cria a próxima quando é concluída.
+    </p>
+  </section>
+
+  <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6EAF4] dark:border-[#263259] pt-4">
+    <div>
+      <% if task.persisted? %>
+        <%= link_to "Excluir tarefa", task_path(task, return_to: return_to),
+              data: { turbo_method: :delete, turbo_confirm: "Excluir a tarefa \"#{task.title_was}\"?", turbo_frame: "_top" },
+              class: "inline-flex rounded-xl border border-rose-200 dark:border-rose-500/30 px-4 py-2.5 text-sm font-bold text-rose-600 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10" %>
+      <% end %>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" data-action="modal#close" class="rounded-xl px-4 py-2.5 text-sm font-bold text-[#585858] dark:text-slate-300 hover:bg-[#F3F5FB] dark:hover:bg-white/5 cursor-pointer">Cancelar</button>
+      <%= f.submit task.persisted? ? "Salvar tarefa" : "Criar tarefa",
+            class: "rounded-xl bg-[#323A6E] hover:bg-[#272E59] px-5 py-2.5 text-sm font-bold text-white shadow-xs cursor-pointer" %>
+    </div>
+  </div>
+<% end %>
