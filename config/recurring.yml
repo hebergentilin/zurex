@@ -11,6 +11,10 @@ default: &default
     class: Tasks::SendRemindersJob
     queue: default
     schedule: every 5 minutes
+  google_calendar_import:
+    class: GoogleCalendar::SyncAllJob
+    queue: default
+    schedule: every 15 minutes
 
 development:
   <<: *default

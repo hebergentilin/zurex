@@ -9,6 +9,7 @@
       <%= link_to "Hoje", tasks_path(view: "calendar", month: month_param.(@today), day: @today.iso8601), class: "#{nav} ml-1 text-xs" %>
     </div>
     <%= render "view_toggle" %>
+    <%= render "google_status", month_param: month_param %>
   </div>
 
   <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_22rem] gap-5 items-start">
@@ -22,26 +23,31 @@
         <% @days.each do |day| %>
           <% in_month = day.month == @month.month %>
           <% tasks = @tasks_by_day.fetch(day, []) %>
+          <% entries = agenda_day_entries(tasks, @events_by_day[day], day) %>
           <% selected = day == @selected_day %>
           <%= link_to tasks_path(view: "calendar", month: month_param.(day), day: day.iso8601),
                 id: "agenda_day_#{day.iso8601}",
-                aria: { label: "#{day.day} de #{I18n.t('date.month_names')[day.month].downcase}: #{pluralize(tasks.size, 'tarefa', plural: 'tarefas')}", current: ("date" if selected) },
+                aria: { label: "#{day.day} de #{I18n.t('date.month_names')[day.month].downcase}: #{pluralize(tasks.size, 'tarefa', plural: 'tarefas')}#{", #{pluralize(@events_by_day[day].size, 'evento', plural: 'eventos')}" if @events_by_day[day].any?}", current: ("date" if selected) },
                 class: "flex min-h-16 sm:min-h-28 min-w-0 flex-col gap-1 border-b border-r border-[#EEF0F6] dark:border-[#263259] p-1.5 sm:p-2 transition hover:bg-[#F3F5FB] dark:hover:bg-white/5 #{selected ? 'bg-[#F1F3FB] dark:bg-white/10 ring-2 ring-inset ring-[#323A6E] dark:ring-indigo-300' : (in_month ? 'bg-white dark:bg-[#161E38]' : 'bg-[#FAFBFD] dark:bg-[#0D1224]')}" do %>
             <span class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold tabular-nums <%= day == @today ? 'bg-[#F26B35] text-white' : (in_month ? 'text-slate-900 dark:text-white' : 'text-slate-400 dark:text-slate-600') %>">
               <%= day.day %>
             </span>
             <span class="hidden sm:flex flex-col gap-1 min-w-0">
-              <% tasks.first(3).each do |task| %>
-                <span class="<%= task_chip_classes(task) %>"><%= "#{task.start_on ? task.start_time&.strftime('%H:%M') : task.due_time&.strftime('%H:%M')} #{task.title}".strip %></span>
+              <% entries.first(3).each do |type, record| %>
+                <% if type == :task %>
+                  <span class="<%= task_chip_classes(record) %>"><%= "#{record.start_on ? record.start_time&.strftime('%H:%M') : record.due_time&.strftime('%H:%M')} #{record.title}".strip %></span>
+                <% else %>
+                  <span class="<%= google_chip_classes %>"><%= "#{record.starts_at&.strftime('%H:%M') if record.start_on == day && !record.all_day?} #{record.title}".strip %></span>
+                <% end %>
               <% end %>
-              <% if tasks.size > 3 %>
-                <span class="px-1.5 text-[11px] font-bold text-[#585858] dark:text-slate-400">+<%= tasks.size - 3 %> mais</span>
+              <% if entries.size > 3 %>
+                <span class="px-1.5 text-[11px] font-bold text-[#585858] dark:text-slate-400">+<%= entries.size - 3 %> mais</span>
               <% end %>
             </span>
-            <% if tasks.any? %>
+            <% if entries.any? %>
               <span class="sm:hidden flex flex-wrap gap-0.5" aria-hidden="true">
-                <% tasks.first(4).each do |task| %>
-                  <span class="h-1.5 w-1.5 rounded-full <%= task.overdue? ? 'bg-rose-500' : (task.open? ? 'bg-[#323A6E] dark:bg-indigo-300' : 'bg-emerald-500') %>"></span>
+                <% entries.first(4).each do |type, record| %>
+                  <span class="h-1.5 w-1.5 rounded-full <%= type == :event ? 'bg-slate-400' : (record.overdue? ? 'bg-rose-500' : (record.open? ? 'bg-[#323A6E] dark:bg-indigo-300' : 'bg-emerald-500')) %>"></span>
                 <% end %>
               </span>
             <% end %>
@@ -52,26 +58,37 @@
         <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-[#323A6E]/15 ring-1 ring-[#323A6E]/40"></span>A fazer</span>
         <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-rose-100 ring-1 ring-rose-400"></span>Atrasada</span>
         <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-emerald-50 ring-1 ring-emerald-400"></span>Concluída</span>
+        <% if @google_connection && @show_google %>
+          <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm border border-dashed border-slate-400"></span>Google Agenda (só leitura)</span>
+        <% end %>
       </div>
     </section>
 
     <aside class="space-y-4">
       <% day_tasks = @tasks_by_day.fetch(@selected_day, []) %>
+      <% day_events = @events_by_day[@selected_day] %>
       <section id="agenda_day_panel" aria-labelledby="agenda_day_title" class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-5 space-y-3">
         <div class="flex items-start justify-between gap-3">
           <div>
             <h2 id="agenda_day_title" class="text-base font-bold text-[#323A6E] dark:text-white"><%= task_day_title(@selected_day, @today) %></h2>
-            <p class="text-xs text-[#585858] dark:text-slate-400"><%= pluralize(day_tasks.size, "tarefa", plural: "tarefas") %></p>
+            <p class="text-xs text-[#585858] dark:text-slate-400">
+              <%= pluralize(day_tasks.size, "tarefa", plural: "tarefas") %><%= " · #{pluralize(day_events.size, 'evento do Google', plural: 'eventos do Google')}" if day_events.any? %>
+            </p>
           </div>
           <%= link_to "+ Tarefa", new_task_path(date: @selected_day.iso8601, return_to: request.fullpath),
                 data: { turbo_frame: "modal_frame" },
                 class: "shrink-0 whitespace-nowrap rounded-xl border border-[#DCE2F0] dark:border-[#263259] px-3 py-2 text-xs font-bold text-[#323A6E] dark:text-white hover:bg-[#F3F5FB] dark:hover:bg-white/5" %>
         </div>
-        <% if day_tasks.empty? %>
+        <% day_entries = agenda_day_entries(day_tasks, day_events, @selected_day) %>
+        <% if day_entries.empty? %>
           <p class="rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] p-4 text-center text-xs text-[#585858] dark:text-slate-400">Nada marcado para este dia.</p>
         <% else %>
-          <% day_tasks.each do |task| %>
-            <%= render "tasks/agenda_item", task: task, return_to: request.fullpath %>
+          <% day_entries.each do |type, record| %>
+            <% if type == :task %>
+              <%= render "tasks/agenda_item", task: record, return_to: request.fullpath %>
+            <% else %>
+              <%= render "tasks/event_item", event: record, day: @selected_day %>
+            <% end %>
           <% end %>
         <% end %>
       </section>

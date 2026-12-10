@@ -55,6 +55,17 @@ module TasksHelper
     grouped_options_for_select(groups, task.related)
   end
 
+  # Tasks and Google events of one day, in time order (all-day ones first): [[:task, task], [:event, event]].
+  def agenda_day_entries(tasks, events, day)
+    entries = tasks.map { |task| [ :task, task, (task.start_on ? task.start_time : task.due_time)&.strftime("%H:%M") ] } +
+      events.map { |event| [ :event, event, (event.starts_at.strftime("%H:%M") if !event.all_day? && event.start_on == day) ] }
+    entries.sort_by { |_, _, time| time || "" }.map { |type, record, _| [ type, record ] }
+  end
+
+  def google_chip_classes
+    "block truncate rounded-md border border-dashed border-slate-400 dark:border-slate-500 bg-white dark:bg-transparent px-1.5 py-0.5 text-[11px] leading-4 text-[#585858] dark:text-slate-300"
+  end
+
   def task_calendar_month_label(month)
     "#{I18n.t('date.month_names')[month.month]} de #{month.year}"
   end

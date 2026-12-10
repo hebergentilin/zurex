@@ -25,6 +25,7 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
 require_relative "test_helpers/session_test_helper"
+require_relative "test_helpers/fake_google_client"
 
 module ActiveSupport
   class TestCase

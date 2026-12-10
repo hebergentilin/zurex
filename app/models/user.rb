@@ -12,6 +12,8 @@ class User < ApplicationRecord
   has_many :policies, dependent: :destroy
   has_many :policy_notes, dependent: :destroy
   has_many :tasks, dependent: :destroy
+  has_one :google_calendar_connection, dependent: :destroy
+  has_many :calendar_events, dependent: :delete_all
   has_many :deals, dependent: :destroy
   has_many :client_registration_links, dependent: :destroy
 

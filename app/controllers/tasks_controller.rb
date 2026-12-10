@@ -16,6 +16,7 @@ class TasksController < ApplicationController
   def index
     @view = agenda_view
     @today = Date.current
+    @google_connection = current_user.google_calendar_connection
 
     if @view == "calendar"
       load_calendar
@@ -100,8 +101,25 @@ class TasksController < ApplicationController
     @days = grid.to_a
     @tasks_by_day = current_user.tasks.calendar_between(grid).includes(:client, :policy, deal: %i[crm_stage client])
       .calendar_order.group_by(&:calendar_on)
+    @show_google = google_events_visible?
+    @events_by_day = Hash.new { |hash, day| hash[day] = [] }
+    if @show_google && @google_connection
+      current_user.calendar_events.overlapping(grid).chronological.each do |event|
+        event.days_within(grid).each { |day| @events_by_day[day] << event }
+      end
+    end
+
     @overdue = current_user.tasks.overdue.includes(:client, :policy, deal: %i[crm_stage client]).chronological.limit(5).to_a
     @overdue_count = current_user.tasks.overdue.count
+  end
+
+  # Google events on the calendar: on by default; ?google=0/1 switches and a cookie remembers.
+  def google_events_visible?
+    if params[:google].in?(%w[0 1])
+      cookies[:agenda_google] = { value: params[:google], expires: 1.year, same_site: :lax, httponly: true }
+    end
+
+    cookies[:agenda_google] != "0"
   end
 
   def load_list

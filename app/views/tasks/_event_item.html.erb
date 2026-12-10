@@ -1,0 +1,21 @@
+<%# locals: (event:, day:) %>
+<div id="<%= dom_id(event, :item) %>" class="flex gap-3 rounded-xl border border-dashed border-slate-300 dark:border-[#263259] p-3">
+  <svg class="mt-0.5 h-5 w-5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+    <rect x="3" y="5" width="18" height="16" rx="2"/><path stroke-linecap="round" d="M3 10h18M8 3v4M16 3v4"/>
+  </svg>
+  <div class="min-w-0 flex-1 space-y-1">
+    <div class="flex items-baseline gap-2">
+      <span class="shrink-0 text-xs font-bold text-[#585858] dark:text-slate-400 tabular-nums"><%= event.time_label(day) %></span>
+      <% if event.html_link %>
+        <%= link_to event.title, event.html_link, target: "_blank", rel: "noopener noreferrer",
+              class: "min-w-0 text-sm font-bold text-slate-900 dark:text-white hover:underline" %>
+      <% else %>
+        <span class="min-w-0 text-sm font-bold text-slate-900 dark:text-white"><%= event.title %></span>
+      <% end %>
+    </div>
+    <% if event.location %>
+      <p class="text-xs text-[#585858] dark:text-slate-400 truncate"><strong class="text-slate-900 dark:text-white">Local</strong> <%= event.location %></p>
+    <% end %>
+    <p class="text-[11px] text-[#6B7280] dark:text-slate-400"><%= event.period_label %> · Google Agenda, só leitura</p>
+  </div>
+</div>

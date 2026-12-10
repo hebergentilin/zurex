@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -22,6 +22,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_150000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["policy_id"], name: "index_beneficiaries_on_policy_id"
+  end
+
+  create_table "calendar_events", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "google_calendar_connection_id", null: false
+    t.string "google_event_id", null: false
+    t.string "title", null: false
+    t.string "location"
+    t.date "start_on", null: false
+    t.date "end_on", null: false
+    t.datetime "starts_at"
+    t.datetime "ends_at"
+    t.boolean "all_day", default: false, null: false
+    t.string "html_link"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["google_calendar_connection_id", "google_event_id"], name: "index_calendar_events_on_connection_and_google_id", unique: true
+    t.index ["user_id", "start_on"], name: "index_calendar_events_on_user_id_and_start_on"
   end
 
   create_table "client_registration_links", force: :cascade do |t|
@@ -109,6 +127,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_150000) do
     t.index ["crm_stage_id"], name: "index_deals_on_crm_stage_id"
     t.index ["user_id", "crm_stage_id"], name: "index_deals_on_user_id_and_crm_stage_id"
     t.index ["user_id"], name: "index_deals_on_user_id"
+  end
+
+  create_table "google_calendar_connections", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "google_email"
+    t.text "access_token"
+    t.text "refresh_token", null: false
+    t.datetime "access_token_expires_at"
+    t.string "calendar_id", default: "primary", null: false
+    t.datetime "last_synced_at"
+    t.string "last_error"
+    t.boolean "needs_reconnect", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_google_calendar_connections_on_user_id", unique: true
   end
 
   create_table "installments", force: :cascade do |t|
@@ -261,6 +294,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_150000) do
   end
 
   add_foreign_key "beneficiaries", "policies"
+  add_foreign_key "calendar_events", "google_calendar_connections", on_delete: :cascade
+  add_foreign_key "calendar_events", "users"
   add_foreign_key "client_registration_links", "clients"
   add_foreign_key "client_registration_links", "users"
   add_foreign_key "clients", "users"
@@ -269,6 +304,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_150000) do
   add_foreign_key "deals", "clients"
   add_foreign_key "deals", "crm_stages"
   add_foreign_key "deals", "users"
+  add_foreign_key "google_calendar_connections", "users"
   add_foreign_key "installments", "policies"
   add_foreign_key "policies", "clients"
   add_foreign_key "policies", "crm_stages"

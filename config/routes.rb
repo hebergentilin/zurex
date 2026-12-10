@@ -13,6 +13,13 @@ Rails.application.routes.draw do
     resource :portal_access, only: %i[create update destroy], controller: "client_portal_accesses"
   end
 
+  # Google Calendar import: OAuth connect/callback (the redirect URI registered at Google is
+  # /google/callback), "Importar agora" and disconnect.
+  post "google/connect", to: "google_calendar#connect", as: :google_calendar_connect
+  get "google/callback", to: "google_calendar#callback", as: :google_calendar_callback
+  post "google/sync", to: "google_calendar#sync", as: :google_calendar_sync
+  delete "google", to: "google_calendar#destroy", as: :google_calendar_disconnect
+
   # Agenda: tasks in a month calendar or a list; create and edit open in a modal.
   resources :tasks, path: "agenda", except: :show do
     member do

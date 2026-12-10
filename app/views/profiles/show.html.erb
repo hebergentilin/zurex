@@ -53,4 +53,8 @@
   </section>
 
   <%= render "shared/password_change_form", url: password_profile_path, errors: @password_errors || [] %>
+
+  <% if current_user.can?("activities.manage") %>
+    <%= render "profiles/google_calendar", connection: current_user.google_calendar_connection %>
+  <% end %>
 </div>

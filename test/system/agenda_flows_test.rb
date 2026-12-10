@@ -1,7 +1,47 @@
 require "application_system_test_case"
 
 class AgendaFlowsTest < ApplicationSystemTestCase
+  include GoogleCalendarTestHelper
+
   SCREENSHOT_DIR = Rails.root.join("tmp/walkthrough_shots")
+
+  test "imported Google events show read-only in the Agenda and can be hidden; the profile shows the connection" do
+    with_google_configured do
+      connection = connect_google!(users(:one), last_synced_at: 3.minutes.ago)
+      today = Date.current
+      connection.events.create!(user: users(:one), google_event_id: "a", title: "Almoço com a seguradora", start_on: today, end_on: today,
+        starts_at: today.in_time_zone.change(hour: 12, min: 30), ends_at: today.in_time_zone.change(hour: 14), location: "Centro",
+        html_link: "https://www.google.com/calendar/event?eid=a")
+      connection.events.create!(user: users(:one), google_event_id: "b", title: "Férias da equipe", start_on: today + 1, end_on: today + 3, all_day: true)
+
+      visit new_session_path
+      fill_in "E-mail", with: users(:one).email_address
+      fill_in "Senha", with: "password"
+      click_button "Entrar na Carteira"
+      assert_text "CAPITAL SOB PROTEÇÃO"
+      visit tasks_path(view: "calendar", google: "1")
+      assert_selector "h1", text: "Agenda"
+
+      within("#agenda_day_panel") do
+        assert_text "Almoço com a seguradora"
+        assert_text "12:30–14:00 · Google Agenda, só leitura"
+      end
+      assert_selector "#agenda_day_#{(today + 2).iso8601} span", text: "Férias da equipe"
+      save_shot("20_agenda_google_events.png")
+
+      click_link "Eventos do Google Agenda"
+      assert_selector "a[role=switch][aria-checked=false]"
+      within("#agenda_day_panel") { assert_no_text "Almoço com a seguradora" }
+
+      visit profile_path
+      within("#google_calendar") do
+        assert_text "corretor@gmail.com"
+        assert_text "2 eventos"
+      end
+      scroll_to find("#google_calendar")
+      save_shot("21_profile_google_calendar.png")
+    end
+  end
 
   test "broker plans a task linked to a lead, then a client and policy, completes it and manages the list" do
     visit new_session_path

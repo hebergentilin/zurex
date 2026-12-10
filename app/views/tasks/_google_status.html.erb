@@ -1,0 +1,25 @@
+<%# locals: (month_param:) %>
+<% if @google_connection %>
+  <%= link_to tasks_path(view: "calendar", month: month_param.(@month), day: @selected_day.iso8601, google: @show_google ? "0" : "1"),
+        role: "switch", aria: { checked: @show_google },
+        class: "inline-flex items-center gap-2 text-xs font-bold text-[#585858] dark:text-slate-300 hover:text-[#323A6E]" do %>
+    <span class="relative inline-flex h-5 w-9 shrink-0 rounded-full transition <%= @show_google ? 'bg-[#323A6E] dark:bg-indigo-400' : 'bg-slate-300 dark:bg-slate-600' %>" aria-hidden="true">
+      <span class="absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all <%= @show_google ? 'left-4.5' : 'left-0.5' %>"></span>
+    </span>
+    Eventos do Google Agenda
+  <% end %>
+  <% if @google_connection.needs_reconnect? %>
+    <%= link_to "Reconectar o Google", profile_path(anchor: "google_calendar"), data: { turbo_frame: "_top" },
+          class: "ml-auto rounded-full bg-rose-50 dark:bg-rose-500/15 px-3 py-1 text-xs font-bold text-rose-700 dark:text-rose-300 hover:underline" %>
+  <% else %>
+    <%= button_to google_calendar_sync_path(return_to: request.fullpath), form_class: "ml-auto", form: { data: { turbo_frame: "_top" } },
+          title: "Importar agora",
+          class: "inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:underline cursor-pointer" do %>
+      <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+      <%= @google_connection.last_synced_at ? "Google importado há #{time_ago_in_words(@google_connection.last_synced_at)}" : "Importando o Google…" %>
+    <% end %>
+  <% end %>
+<% elsif GoogleCalendar.configured? %>
+  <%= link_to "Conectar Google Agenda", profile_path(anchor: "google_calendar"), data: { turbo_frame: "_top" },
+        class: "ml-auto rounded-full border border-[#DCE2F0] dark:border-[#263259] px-3 py-1 text-xs font-bold text-[#323A6E] dark:text-white hover:bg-[#F3F5FB] dark:hover:bg-white/5" %>
+<% end %>

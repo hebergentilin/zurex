@@ -1,0 +1,57 @@
+<%# locals: (connection:) %>
+<section id="google_calendar" aria-labelledby="google_calendar_title" class="rounded-2xl border border-[#DCE2F0] dark:border-[#263259] bg-white dark:bg-[#161E38] p-6 shadow-xs space-y-4">
+  <div>
+    <h2 id="google_calendar_title" class="text-base font-bold text-[#323A6E] dark:text-white">Google Agenda</h2>
+    <p class="text-xs text-[#585858] dark:text-slate-400">
+      Os eventos da sua agenda principal do Google aparecem na Agenda do app, só para leitura: de 30 dias atrás a 90 dias à frente, importados a cada 15 minutos.
+      O app nunca altera nada no Google.
+    </p>
+  </div>
+
+  <% if connection %>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] p-4">
+      <div class="min-w-0 space-y-1">
+        <% if connection.needs_reconnect? %>
+          <p class="text-sm font-bold text-rose-700 dark:text-rose-300">Reconexão necessária</p>
+        <% else %>
+          <p class="text-sm font-bold text-emerald-700 dark:text-emerald-300">Conectado</p>
+        <% end %>
+        <% if connection.google_email %>
+          <p class="text-xs text-[#585858] dark:text-slate-400 truncate">Conta: <strong class="text-slate-900 dark:text-white"><%= connection.google_email %></strong></p>
+        <% end %>
+        <p class="text-xs text-[#585858] dark:text-slate-400">
+          <% if connection.last_synced_at %>
+            Última importação há <%= time_ago_in_words(connection.last_synced_at) %> · <%= pluralize(connection.events.count, "evento", plural: "eventos") %>
+          <% else %>
+            Primeira importação em andamento.
+          <% end %>
+        </p>
+        <% if connection.last_error.present? %>
+          <p class="text-xs text-rose-700 dark:text-rose-300" role="alert"><%= connection.last_error %></p>
+        <% end %>
+      </div>
+      <div class="flex flex-wrap gap-2 shrink-0">
+        <% if connection.needs_reconnect? %>
+          <%= button_to "Conectar de novo", google_calendar_connect_path, form: { data: { turbo: false } },
+                class: "rounded-xl bg-[#323A6E] hover:bg-[#272E59] px-4 py-2 text-xs font-bold text-white cursor-pointer" %>
+        <% else %>
+          <%= button_to "Importar agora", google_calendar_sync_path,
+                class: "rounded-xl bg-[#323A6E] hover:bg-[#272E59] px-4 py-2 text-xs font-bold text-white cursor-pointer" %>
+        <% end %>
+        <%= button_to "Desconectar", google_calendar_disconnect_path, method: :delete,
+              form: { data: { turbo_confirm: "Desconectar o Google Agenda? Os eventos importados saem do app." } },
+              class: "rounded-xl border border-rose-200 dark:border-rose-500/30 px-4 py-2 text-xs font-bold text-rose-600 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer" %>
+      </div>
+    </div>
+  <% elsif GoogleCalendar.configured? %>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <p class="text-xs text-[#585858] dark:text-slate-400">Você vai entrar na sua conta Google e autorizar o app a <strong>ver</strong> os seus calendários.</p>
+      <%= button_to "Conectar Google Agenda", google_calendar_connect_path, form: { data: { turbo: false } },
+            class: "shrink-0 rounded-xl bg-[#323A6E] hover:bg-[#272E59] px-4 py-2.5 text-sm font-bold text-white cursor-pointer" %>
+    </div>
+  <% else %>
+    <p class="rounded-xl bg-[#F3F5FB] dark:bg-[#0D1224] p-4 text-xs text-[#585858] dark:text-slate-400">
+      A integração ainda não foi configurada neste servidor: faltam as credenciais do Google (google.client_id e google.client_secret).
+    </p>
+  <% end %>
+</section>
